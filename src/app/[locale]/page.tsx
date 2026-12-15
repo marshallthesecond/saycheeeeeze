@@ -1,8 +1,9 @@
 // The site root: the Home page. Rebuilt 2026-11-17 with three columns; on
 // 2026-11-22 its middle column (Best picks, one album to look through, the
 // Portraits pitch) and its Galleries stack moved to the About page, at
-// Marshall's request, leaving the private-gallery door, the session types and
-// the platform card. See HomeContent.tsx.
+// Marshall's request. On the `home-test` branch (2026-12-08) it is "Plan your
+// shoot": the sessions with their lengths and prices, and the next free days.
+// See HomeContent.tsx.
 //
 // Until 2026-11-10 this rendered the About page, and /about canonicalised to
 // here because the two were the same page on two URLs. They are different
@@ -13,8 +14,9 @@ import { isLocale, type Locale } from "@/src/lib/i18n/config";
 import { businessSchema, pageMetadata } from "@/src/lib/seo";
 import { getAllAlbums, getPhotosByPaths } from "@/src/lib/albums";
 import { getGalleryIndex } from "@/src/lib/client-galleries";
-import { sessionSummaries } from "@/src/lib/session-summaries";
+import { planSessions } from "@/src/lib/shoot-plan";
 import { getLiveServices } from "@/src/lib/live-services";
+import { nextFreeDays } from "@/src/lib/next-free-days";
 import { HOME_PHOTO_PATHS, SESSION_PHOTOS } from "./about/photos";
 import HomeContent from "./HomeContent";
 
@@ -43,16 +45,17 @@ export default async function HomePage({
   const locale: Locale = isLocale(raw) ? (raw as Locale) : "ru";
   const schema = businessSchema(locale);
 
-  const [albums, photoIndex, galleries, liveServices] = await Promise.all([
+  const [albums, photoIndex, galleries, liveServices, freeDays] = await Promise.all([
     getAllAlbums(),
     getPhotosByPaths(HOME_PHOTO_PATHS),
     getGalleryIndex(),
     getLiveServices(),
+    nextFreeDays(3),
   ]);
 
-  // As the site shows them: the Studio's titles and prices. A service turned
-  // off is not listed.
-  const sessions = sessionSummaries(
+  // As the site shows them: the Studio's titles, lengths and prices. A service
+  // turned off is not listed.
+  const sessions = planSessions(
     locale,
     (slug) => {
       const path = SESSION_PHOTOS[slug];
@@ -70,7 +73,7 @@ export default async function HomePage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
       />
-      <HomeContent albums={albums} galleries={galleries} sessions={sessions} />
+      <HomeContent albums={albums} galleries={galleries} sessions={sessions} freeDays={freeDays} />
     </>
   );
 }

@@ -1,68 +1,158 @@
 "use client";
 
-// The Home page (rebuilt 2026-11-17). Three columns from 1280px:
+// The Home page. Test branch `home-test` (2026-12-08): "Plan your shoot", after
+// two build-a-box references Marshall sent, in the brand's pomegranate red.
+// A visitor picks a session, then its length, sees what it comes to, and the
+// booking form opens on both. No extras: he sells none.
 //
-//   left    the platform card
-//   middle  empty since 2026-11-22: Best picks, the album to look through and
-//           the Portraits pitch moved to the About page, at Marshall's
-//           request, and so did the Galleries stack that was on the left
-//   right   the private-gallery door and the session types
+// From 1280px, three columns:
+//   left    the platform card and the Online Studio button (sticky)
+//   middle  "Back up your photos" (PhotoDrive), the headline, the session
+//           cards, the lengths of the chosen one, a row of albums
+//   right   the summary (total, next free days, the next step), then the
+//           private-gallery door (sticky)
+// A phone gets one column: Back up your photos, headline, sessions, lengths,
+// summary, private gallery, albums, platform card.
 //
-// Below 1280px one column: the private-gallery door, the session types, the
-// platform card. The page's h1 is kept for search engines and screen readers
-// but not shown.
+// 2026-12-15: the steps ("Step 1 of 3" and its line, top left; a row of three
+// on a phone) are gone, at Marshall's request, and "Back up your photos" is
+// new above the headline: a design test, nothing is uploaded (PhotoDrive.tsx).
+//
+// The session list that used to sit on the right (SessionsList) is gone from
+// here: the session cards are the same list, with prices.
+//
+// Before this branch (dev, 2026-11-22): the platform card on the left, an
+// empty middle, the private-gallery door and the session list on the right.
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import StickyHeader from "@/src/components/common/StickyHeader";
 import GalleryPickerSheet from "@/src/components/common/GalleryPickerSheet";
 import PlatformCard from "@/src/components/home/PlatformCard";
-import { PrivateGalleryCard, SessionsList } from "@/src/components/profile/RailCards";
+import PhotoDrive from "@/src/components/home/PhotoDrive";
+import { PrivateGalleryCard } from "@/src/components/profile/RailCards";
+import {
+  AlbumCards,
+  LengthPicker,
+  PlanSummary,
+  SessionGrid,
+  chosenParts,
+  type PlanChoice,
+} from "@/src/components/home/ShootPlanner";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
 import type { AlbumData } from "@/src/lib/albums";
 import type { GalleryListing } from "@/src/lib/client-galleries";
-import type { SessionSummary } from "@/src/lib/session-summaries";
+import type { PlanSession } from "@/src/lib/shoot-plan";
 
 const STICKY =
   "xl:sticky xl:top-[calc(3.5rem+env(safe-area-inset-top))] xl:max-h-[calc(100dvh-4.5rem-env(safe-area-inset-top))] xl:self-start xl:overflow-x-hidden xl:overflow-y-auto";
+
+const NONE: PlanChoice = { slug: null, tierId: null };
 
 export default function HomeContent({
   albums,
   galleries,
   sessions,
+  freeDays,
 }: {
   albums: AlbumData[];
   galleries: GalleryListing[];
-  sessions: SessionSummary[];
+  sessions: PlanSession[];
+  /** The next free days, ISO, earliest first. */
+  freeDays: string[];
 }) {
   const { t, locale } = useT();
   const [privateOpen, setPrivateOpen] = useState(false);
   const closeSheet = useCallback(() => setPrivateOpen(false), []);
 
+  const [choice, setChoice] = useState<PlanChoice>(NONE);
+  const { session } = chosenParts(sessions, choice);
+
+  // After a session is picked, bring its lengths into view if they opened
+  // below the fold (a phone, mostly). Only for a pick, never on load.
+  const scrollToLengths = useRef(false);
+
+  // A session with one length has nothing to choose: take it.
+  const chooseSession = useCallback(
+    (slug: string | null) => {
+      const s = sessions.find((x) => x.slug === slug);
+      const tiers = s?.groups.flatMap((g) => g.tiers) ?? [];
+      setChoice({ slug, tierId: tiers.length === 1 ? tiers[0].id : null });
+      scrollToLengths.current = slug !== null;
+    },
+    [sessions],
+  );
+  const clear = useCallback(() => setChoice(NONE), []);
+
+  useEffect(() => {
+    if (!scrollToLengths.current) return;
+    scrollToLengths.current = false;
+    const el = document.getElementById("plan-length");
+    if (!el) return;
+    if (el.getBoundingClientRect().top > window.innerHeight - 120) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    }
+  }, [choice.slug]);
+
   return (
     <div className="min-h-screen bg-background text-foreground overflow-x-clip">
       <StickyHeader title="saycheeeeeze" fadeOver={120} variant="wordmark" />
-
       <h1 className="sr-only">{`${t("profile.name")}, ${t("about.heroTitle")}`}</h1>
 
-      <div
-        className="mx-auto grid max-w-[1920px] grid-cols-1 gap-4 px-4 pb-32 xl:grid-cols-[300px_minmax(0,1fr)_300px]"
+      {/* One grid, placed by hand from 1280px so the summary and the private
+          door are rendered once: after the lengths on a phone, in the right
+          column on a computer. */}
+      <main
+        className="mx-auto grid max-w-[1920px] grid-cols-1 gap-6 px-4 pb-32 xl:grid-cols-[240px_minmax(0,1fr)_300px] xl:grid-rows-[auto_1fr] xl:gap-x-6 xl:gap-y-8"
         style={{ paddingTop: "calc(3rem + env(safe-area-inset-top))" }}
       >
-        {/* Left — the platform card (on a phone it closes the page instead). */}
-        <aside className={`hidden xl:flex xl:flex-col ${STICKY}`}>
+        <div className={`hidden xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:flex xl:flex-col xl:gap-6 ${STICKY}`}>
           <PlatformCard />
-        </aside>
+        </div>
 
-        {/* Middle — empty for now. */}
-        <main className="min-w-0" />
+        <div className="flex min-w-0 flex-col gap-6 sm:gap-8 xl:col-start-2 xl:row-start-1">
+          {/* 8px down, level with the side columns (they stick at 3.5rem). */}
+          <PhotoDrive className="mt-2" />
 
-        {/* Right — what else. */}
-        <aside aria-label={t("home.sessions")} className={`flex flex-col gap-4 ${STICKY}`}>
+          <header className="flex flex-col gap-2 pt-2 sm:pt-4">
+            <p className="text-[13px] font-semibold text-accent-warm">{t("home.plan.kicker")}</p>
+            <p className="text-[34px] font-extrabold uppercase leading-[0.95] tracking-[-0.02em] sm:text-5xl xl:text-[56px]">
+              {t("home.plan.title")}
+            </p>
+            <p className="max-w-xl text-pretty text-[14px] leading-relaxed text-muted-foreground sm:text-[15px]">
+              {t("home.plan.subtitle")}
+            </p>
+          </header>
+
+          <section aria-labelledby="plan-sessions-h" className="flex flex-col gap-3">
+            <h2 id="plan-sessions-h" className="text-xl font-bold tracking-tight">
+              {t("home.plan.step1")}
+            </h2>
+            <SessionGrid sessions={sessions} chosen={choice.slug} onChoose={chooseSession} />
+          </section>
+
+          {session && (
+            <LengthPicker
+              session={session}
+              chosen={choice.tierId}
+              onChoose={(tierId) => setChoice((c) => ({ ...c, tierId }))}
+            />
+          )}
+        </div>
+
+        <aside
+          aria-label={t("home.plan.summaryTitle")}
+          className={`flex flex-col gap-4 xl:col-start-3 xl:row-span-2 xl:row-start-1 ${STICKY}`}
+        >
+          <PlanSummary sessions={sessions} choice={choice} freeDays={freeDays} onClear={clear} />
           <PrivateGalleryCard onOpen={() => setPrivateOpen(true)} />
-          <SessionsList sessions={sessions} />
-          <PlatformCard className="xl:hidden" />
         </aside>
-      </div>
+
+        <div className="flex min-w-0 flex-col gap-6 xl:col-start-2 xl:row-start-2">
+          <AlbumCards albums={albums} />
+          <PlatformCard className="xl:hidden" />
+        </div>
+      </main>
 
       <GalleryPickerSheet
         open={privateOpen}

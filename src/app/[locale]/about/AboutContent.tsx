@@ -16,9 +16,9 @@
 // the album, the pitch, booking, the portfolio. The stack is in the page
 // twice for that, one copy hidden at each width.
 //
-// The page is black (2026-11-22): data-page="about" sets --background for the
-// whole document in globals.css, so the header, the nav's fade and the
-// overscroll are black too. The cards keep their colour.
+// The page is black, like every page since 2026-12-15 (it was the only black
+// one from 2026-11-22, through data-page="about"; the marker stays, the rule
+// in globals.css is gone). The cards keep their colour.
 //
 // A section appears only when it has something true to say. "My story" stays
 // hidden until aboutPage.story is written in the dictionaries; client quotes

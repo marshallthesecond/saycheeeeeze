@@ -26,13 +26,14 @@
   so it still clears AA on its own 8–12% tint, which is what a selected card
   is drawn with.
 
-  Measured (WCAG 2.x), light | dark:
-    foreground on background / card ......  13.73 / 14.94 | 15.29 / 13.87
-    muted-foreground on background / card    5.52 /  6.01 |  7.41 /  6.72
+  Measured (WCAG 2.x), light | dark (the dark ground is black since
+  2026-12-15):
+    foreground on background / card ......  13.73 / 14.94 | 17.97 / 13.87
+    muted-foreground on background / card    5.52 /  6.01 |  8.70 /  6.72
     white on primary / primary-hover .......  5.82 / 10.14 |  4.61 /  5.82
-    accent-warm (text) on background / card  5.58 /  6.07 |  6.09 /  5.52
-    destructive on background / card .......  4.62 /  5.02 |  5.09 /  4.61
-    input border on background / card ......  3.01 /  3.27 |  3.33 /  3.02  (1.4.11)
+    accent-warm (text) on background / card  5.58 /  6.07 |  7.15 /  5.52
+    destructive on background / card .......  4.62 /  5.02 |  5.97 /  4.61
+    input border on background / card ......  3.01 /  3.27 |  3.91 /  3.02  (1.4.11)
     clay (secondary) .......................  FILLS ONLY. Text on clay is
                                               ink: 8.69 light, 7.83 dark.
   The foreground opacity ramp passes AA down to /65 in both modes; /60 and
@@ -125,19 +126,23 @@
 
     --color-background: var(--background);
 
-    --radius-sm: calc(var(--radius) * 0.6);
+    /* Edgy corners (Marshall, 2026-12-11): every card, panel, photo and button
+       a lot less round, all from this one scale. A flat scale, so the steps
+       stay close: 2, 3, 4, 5, 6, 7, 8px (was 6, 8, 10, 14, 18, 22, 26px).
+       rounded-full (pills, dots, avatars) is not part of it. */
+    --radius-sm: calc(var(--radius) * 0.5);
 
-    --radius-md: calc(var(--radius) * 0.8);
+    --radius-md: calc(var(--radius) * 0.75);
 
     --radius-lg: var(--radius);
 
-    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-xl: calc(var(--radius) * 1.25);
 
-    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-2xl: calc(var(--radius) * 1.5);
 
-    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-3xl: calc(var(--radius) * 1.75);
 
-    --radius-4xl: calc(var(--radius) * 2.6);
+    --radius-4xl: calc(var(--radius) * 2);
 }
 
 :root {
@@ -224,7 +229,7 @@
     --chart-4: oklch(0.3928 0.1248 12.40);
     --chart-5: oklch(0.8892 0.0265 71.17);
 
-    --radius: 0.625rem;
+    --radius: 0.25rem;
 
     --sidebar: oklch(0.9331 0.0211 72.14);
     --sidebar-foreground: oklch(0.2513 0.0204 13.49);
@@ -251,7 +256,10 @@
     --sc-fg-dim: oklch(0.6762 0.0212 55.00);           /* #A2948B */
     --sc-fg-faint: oklch(0.6299 0.0216 54.96);         /* #94867D */
 
-    --background: oklch(0.2079 0.0151 3.65);           /* #1E1517 */
+    /* Black on every page (Marshall, 2026-12-15: "like my About page"),
+       the Studio too. It was wine-black #1E1517 (oklch 0.2079 0.0151 3.65);
+       the cards, the menus and everything else keep their colours. */
+    --background: oklch(0 0 0);                        /* #000000 */
     --foreground: oklch(0.9471 0.0176 73.07);          /* #F5ECE1 */
 
     --card: oklch(0.2479 0.0210 3.41);                 /* #2A1D20 */
@@ -444,7 +452,9 @@
 }
 
 /*
-  Buttons, site-wide (2026-11-17): the bottom nav's glass, with 10px corners.
+  Buttons, site-wide (2026-11-17): the bottom nav's glass. Corners from the
+  theme's scale (rounded-lg, 4px since 2026-12-11; 10px before), so they stay
+  as edgy as the cards they sit in.
 
     .btn-glass          neutral: secondary actions, icon buttons, close
     .btn-glass-primary  the brand colour as tinted glass: the one main action.
@@ -458,7 +468,7 @@
   .btn-glass-primary {
     position: relative;
     isolation: isolate;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     -webkit-backdrop-filter: blur(18px) saturate(170%);
     backdrop-filter: blur(18px) saturate(170%);
     transition:
@@ -738,9 +748,5 @@ textarea {
   outline-offset: 2px;
   border-radius: 4px;
 }
-/* The About page is black (Marshall, 2026-11-22); everything else keeps its
-   colours. On the whole document, so the sticky header's fade, the nav's and
-   the overscroll are black on that page too. AboutContent sets the marker. */
-html:has([data-page="about"]) {
-  --background: oklch(0 0 0);
-}
+/* The About page was the only black one (2026-11-22) and had its own rule
+   here. Since 2026-12-15 every page is: --background in .dark above. */

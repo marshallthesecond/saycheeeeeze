@@ -183,7 +183,7 @@ export default function GalleryGate({
               aria-invalid={status === "error"}
               placeholder={tx("gate.placeholder", "Your code")}
               disabled={status === "locked-out"}
-              className="w-full rounded-[10px] border border-input bg-foreground/5 px-5 text-center font-mono tracking-[0.2em] text-foreground placeholder:tracking-normal placeholder:font-sans placeholder:text-muted-foreground focus:border-ring focus:outline-none disabled:opacity-50"
+              className="w-full rounded-lg border border-input bg-foreground/5 px-5 text-center font-mono tracking-[0.2em] text-foreground placeholder:tracking-normal placeholder:font-sans placeholder:text-muted-foreground focus:border-ring focus:outline-none disabled:opacity-50"
               style={{ minHeight: "3rem" }}
             />
 

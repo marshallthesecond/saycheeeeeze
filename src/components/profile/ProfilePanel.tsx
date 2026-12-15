@@ -5,8 +5,9 @@
 // a card with a cover photo in its place).
 //
 // The portrait, the name, the headline (the page's only h1), what he shoots,
-// then the vertical "SHAMSHOD" running beside the bio and the details list,
-// the links on one line, and Book with Telegram beside it.
+// the bio and the details list, the links on one line, and Book with Telegram
+// beside it. A vertical "SHAMSHOD" ran beside the bio until 2026-12-11, when
+// Marshall had it removed.
 //
 // The same layout at every size: the portrait on the left, the words on the
 // right. Below 768px it is a smaller copy (2026-11-17) that takes at most
@@ -98,33 +99,23 @@ export default function ProfilePanel({
           </ul>
         </div>
 
-        {/* Bio and details, with the vertical name beside them. The only
-            part that gives way when the phone version runs out of height. */}
-        <div className="grid min-h-0 grid-cols-[1.125rem_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-2 md:grid-cols-[2.5rem_minmax(0,1fr)] md:grid-rows-[auto] md:gap-2.5">
-          <span
-            aria-hidden
-            className="self-center justify-self-center overflow-hidden whitespace-nowrap text-[17px] font-extrabold uppercase leading-none tracking-[-0.01em] text-foreground md:text-[40px]"
-            style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
+        {/* Bio and details: the only part that gives way when the phone
+            version runs out of height. */}
+        <div className="flex min-h-0 min-w-0 flex-col gap-2 md:gap-3">
+          <div
+            ref={bio}
+            className="min-h-0 overflow-hidden data-[cut=true]:[mask-image:linear-gradient(to_bottom,black_65%,transparent)]"
           >
-            {t("profile.name")}
-          </span>
-
-          <div className="flex min-h-0 min-w-0 flex-col gap-2 md:gap-3">
-            <div
-              ref={bio}
-              className="min-h-0 overflow-hidden data-[cut=true]:[mask-image:linear-gradient(to_bottom,black_65%,transparent)]"
-            >
-              <BioTypewriter size="compact" className="max-md:leading-[1.45]! md:text-sm" />
-            </div>
-            <dl className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 gap-y-0.5 md:gap-x-3 md:gap-y-1">
-              {details.map(([k, v, deskOnly]) => (
-                <div key={k} className={deskOnly ? "hidden md:contents" : "contents"}>
-                  <dt className="text-[10px] text-muted-foreground max-md:leading-tight md:text-xs">{k}</dt>
-                  <dd className="text-[11px] text-foreground max-md:leading-tight md:text-[13px]">{v}</dd>
-                </div>
-              ))}
-            </dl>
+            <BioTypewriter size="compact" className="max-md:leading-[1.45]! md:text-sm" />
           </div>
+          <dl className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 gap-y-0.5 md:gap-x-3 md:gap-y-1">
+            {details.map(([k, v, deskOnly]) => (
+              <div key={k} className={deskOnly ? "hidden md:contents" : "contents"}>
+                <dt className="text-[10px] text-muted-foreground max-md:leading-tight md:text-xs">{k}</dt>
+                <dd className="text-[11px] text-foreground max-md:leading-tight md:text-[13px]">{v}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
         <SocialLinks
