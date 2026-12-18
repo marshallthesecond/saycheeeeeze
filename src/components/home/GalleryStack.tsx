@@ -32,6 +32,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import PhotoFrame from "@/src/components/common/PhotoFrame";
+import { PHONE_SECTION_TITLE } from "@/src/components/profile/RailCards";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
 import { blurStyle } from "@/src/lib/ladder";
 import type { AlbumData } from "@/src/lib/albums";
@@ -282,7 +283,8 @@ export default function GalleryStack({
   return (
     <section aria-labelledby={headingId} className={`flex flex-col gap-1 ${className}`}>
       <div className="flex items-center justify-between gap-3 px-4 xl:px-1">
-        <h2 id={headingId} className="text-xl font-bold tracking-tight sm:text-2xl xl:text-xl">
+        {/* Bigger on a phone (2026-12-18), like About's other section titles. */}
+        <h2 id={headingId} className={`${PHONE_SECTION_TITLE} md:text-2xl xl:text-xl`}>
           {t("about.galleries")}
         </h2>
         <div className="flex items-center gap-1.5">

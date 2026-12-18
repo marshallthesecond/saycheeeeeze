@@ -16,6 +16,10 @@
 // the album, the pitch, booking, the portfolio. The stack is in the page
 // twice for that, one copy hidden at each width.
 //
+// On a phone (below 768px, 2026-12-18) the sections are further apart (44px,
+// were 32px) and Best picks, Galleries, Book a session and Portfolio have
+// bigger titles (PHONE_SECTION_TITLE); the last two sit above their card.
+//
 // The page is black, like every page since 2026-12-15 (it was the only black
 // one from 2026-11-22, through data-page="about"; the marker stays, the rule
 // in globals.css is gone). The cards keep their colour.
@@ -35,7 +39,7 @@ import AlbumShelf, { type ShelfAlbum } from "@/src/components/home/AlbumShelf";
 import PortraitsPitch, { type PortraitsPitchData } from "@/src/components/home/PortraitsPitch";
 import PortfolioPanel from "@/src/components/profile/PortfolioPanel";
 import ProfilePanel from "@/src/components/profile/ProfilePanel";
-import { CARD, CARD_TITLE, SessionsList } from "@/src/components/profile/RailCards";
+import { CARD, CARD_TITLE, PHONE_SECTION_TITLE, SessionsList } from "@/src/components/profile/RailCards";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
 import { PROFILE } from "@/src/lib/profile";
 import { testimonials } from "@/src/lib/testimonials";
@@ -142,7 +146,7 @@ export default function AboutContent({
       <StickyHeader title="saycheeeeeze" fadeOver={120} variant="wordmark" backHref={`/${locale}`} />
 
       <div
-        className="mx-auto grid max-w-[1920px] grid-cols-1 gap-8 px-4 pb-32 xl:grid-cols-[300px_minmax(0,1fr)_300px] xl:gap-4"
+        className="mx-auto grid max-w-[1920px] grid-cols-1 gap-11 px-4 pb-32 md:gap-8 xl:grid-cols-[300px_minmax(0,1fr)_300px] xl:gap-4"
         style={{ paddingTop: "calc(3.5rem + env(safe-area-inset-top))" }}
       >
         {/* Left — the work. */}
@@ -157,11 +161,11 @@ export default function AboutContent({
         </aside>
 
         {/* Middle — who, then the work. */}
-        <main className="order-1 flex min-w-0 flex-col gap-8 xl:order-none sm:gap-10">
+        <main className="order-1 flex min-w-0 flex-col gap-11 xl:order-none md:gap-10">
           <ProfilePanel albumsCount={albums.length} photosCount={photosCount} />
 
           <section aria-labelledby="picks-h" className="flex flex-col gap-3">
-            <h2 id="picks-h" className="text-xl font-bold tracking-tight sm:text-2xl">
+            <h2 id="picks-h" className={`${PHONE_SECTION_TITLE} md:text-2xl`}>
               {t("about.bestPicks")}
             </h2>
             <BestPicks
@@ -200,26 +204,33 @@ export default function AboutContent({
 
         {/* Right — booking, then the galleries. */}
         <aside className={`order-2 flex flex-col gap-4 xl:order-none ${STICKY}`}>
-          <section aria-labelledby="book-h" className={`${CARD} flex flex-col gap-3.5`}>
-            <h2 id="book-h" className={CARD_TITLE}>{t("about.ctaButton")}</h2>
-            <SessionsList sessions={sessions} bare />
-            <Link
-              href={`/${locale}/book`}
-              className="btn-glass-primary flex h-11 items-center justify-center text-sm font-semibold"
-            >
-              {t("about.ctaButton")}
-            </Link>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {t("about.alsoOnRequest")}{" "}
-              <a
-                href={PROFILE.telegram}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-accent-warm underline underline-offset-2"
+          {/* A phone: the title above the card. From 768px the section is the
+              card and the inner box gives way (display: contents). */}
+          <section
+            aria-labelledby="book-h"
+            className="flex flex-col gap-3 md:gap-3.5 md:rounded-2xl md:bg-card md:p-4"
+          >
+            <h2 id="book-h" className={`${PHONE_SECTION_TITLE} md:text-lg`}>{t("about.ctaButton")}</h2>
+            <div className={`${CARD} flex flex-col gap-3.5 md:contents`}>
+              <SessionsList sessions={sessions} bare />
+              <Link
+                href={`/${locale}/book`}
+                className="btn-glass-primary flex h-11 items-center justify-center text-sm font-semibold"
               >
-                {t("about.alsoOnRequestCta")}
-              </a>
-            </p>
+                {t("about.ctaButton")}
+              </Link>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {t("about.alsoOnRequest")}{" "}
+                <a
+                  href={PROFILE.telegram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-accent-warm underline underline-offset-2"
+                >
+                  {t("about.alsoOnRequestCta")}
+                </a>
+              </p>
+            </div>
           </section>
 
           <div className="mt-2 hidden xl:block">

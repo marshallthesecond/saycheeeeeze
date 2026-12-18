@@ -7,12 +7,15 @@
 // of the first photographs. The chips scroll sideways rather than wrap,
 // however many categories the portfolio grows. id="portfolio" is where the
 // site's "portfolio" links land now.
+//
+// On a phone (below 768px, 2026-12-18) the title is bigger and above the
+// card; from 768px the section is the card and the inner box gives way.
 
 import { useMemo, useState } from "react";
 import PhotoGrid from "@/src/components/common/PhotoGrid";
 import ChipRow from "@/src/components/common/ChipRow";
 import GalleryDoors, { type Door } from "@/src/components/common/GalleryDoors";
-import { CARD_SHAPE } from "@/src/components/profile/RailCards";
+import { CARD_SHAPE, PHONE_SECTION_TITLE } from "@/src/components/profile/RailCards";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
 import type { AlbumData } from "@/src/lib/albums";
 import type { GalleryListing } from "@/src/lib/client-galleries";
@@ -51,32 +54,34 @@ export default function PortfolioPanel({
     <section
       id="portfolio"
       aria-labelledby="panel-portfolio"
-      className={`flex scroll-mt-[calc(4rem+env(safe-area-inset-top))] flex-col gap-3 ${CARD_SHAPE} bg-card p-4`}
+      className="flex scroll-mt-[calc(4rem+env(safe-area-inset-top))] flex-col gap-3 md:rounded-2xl md:bg-card md:p-4"
     >
-      <h2 id="panel-portfolio" className="text-xl font-bold tracking-tight">{t("portfolio.title")}</h2>
+      <h2 id="panel-portfolio" className={`${PHONE_SECTION_TITLE} md:text-xl`}>{t("portfolio.title")}</h2>
 
-      <GalleryDoors albums={albums} galleries={galleries} onOpen={onDoor} />
+      <div className={`flex flex-col gap-3 ${CARD_SHAPE} bg-card p-4 md:contents`}>
+        <GalleryDoors albums={albums} galleries={galleries} onOpen={onDoor} />
 
-      <div className="grid grid-cols-2 gap-2">
-        <p className="flex flex-col rounded-xl bg-background px-3 py-2">
-          <span className="text-lg font-bold leading-tight">{albumsCount}</span>
-          <span className="text-[11px] text-muted-foreground">{t("aboutPage.albumsStat")}</span>
-        </p>
-        <p className="flex flex-col rounded-xl bg-background px-3 py-2">
-          <span className="text-lg font-bold leading-tight">{work.total}</span>
-          <span className="text-[11px] text-muted-foreground">{t("aboutPage.photosStat")}</span>
-        </p>
-      </div>
-
-      <ChipRow chips={chips} value={filter} onChange={setFilter} label={t("home.filterWork")} size="sm" className="shrink-0" />
-
-      {shown.length > 0 ? (
-        <div className="overflow-hidden rounded-lg">
-          <PhotoGrid photos={shown} onPhotoClick={(i) => onOpen(shown, i)} gap={4} />
+        <div className="grid grid-cols-2 gap-2">
+          <p className="flex flex-col rounded-xl bg-background px-3 py-2">
+            <span className="text-lg font-bold leading-tight">{albumsCount}</span>
+            <span className="text-[11px] text-muted-foreground">{t("aboutPage.albumsStat")}</span>
+          </p>
+          <p className="flex flex-col rounded-xl bg-background px-3 py-2">
+            <span className="text-lg font-bold leading-tight">{work.total}</span>
+            <span className="text-[11px] text-muted-foreground">{t("aboutPage.photosStat")}</span>
+          </p>
         </div>
-      ) : (
-        <p className="py-6 text-center text-[13px] text-muted-foreground">{t("portfolio.emptyFilter")}</p>
-      )}
+
+        <ChipRow chips={chips} value={filter} onChange={setFilter} label={t("home.filterWork")} size="sm" className="shrink-0" />
+
+        {shown.length > 0 ? (
+          <div className="overflow-hidden rounded-lg">
+            <PhotoGrid photos={shown} onPhotoClick={(i) => onOpen(shown, i)} gap={4} />
+          </div>
+        ) : (
+          <p className="py-6 text-center text-[13px] text-muted-foreground">{t("portfolio.emptyFilter")}</p>
+        )}
+      </div>
     </section>
   );
 }

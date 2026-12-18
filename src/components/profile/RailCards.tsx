@@ -19,6 +19,12 @@ import { blurStyle, fallbackSrc, hasLadder, srcSet } from "@/src/lib/ladder";
 export const CARD_SHAPE = "-mx-2 rounded-lg sm:mx-0 sm:rounded-2xl";
 export const CARD = `${CARD_SHAPE} bg-card p-4`;
 export const CARD_TITLE = "text-lg font-bold tracking-tight";
+/**
+ * About's section titles on a phone (2026-12-18): Best picks, Galleries, Book
+ * a session and Portfolio, bigger and the same size, the last two above their
+ * card instead of in it. Each adds its own size from 768px, as before.
+ */
+export const PHONE_SECTION_TITLE = "text-[26px]/tight font-bold tracking-tight";
 
 /** A small square thumbnail from the ladder when there is one. */
 function Thumb({
