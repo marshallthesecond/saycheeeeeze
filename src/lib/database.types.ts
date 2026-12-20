@@ -552,6 +552,77 @@ export type Database = {
         }
         Relationships: []
       }
+      gallery_sets: {
+        Row: {
+          created_at: string
+          gallery_id: string
+          id: string
+          label: string
+          position: number
+        }
+        Insert: {
+          created_at?: string
+          gallery_id: string
+          id?: string
+          label: string
+          position?: number
+        }
+        Update: {
+          created_at?: string
+          gallery_id?: string
+          id?: string
+          label?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gallery_sets_gallery_id_fkey"
+            columns: ["gallery_id"]
+            isOneToOne: false
+            referencedRelation: "galleries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      photo_placements: {
+        Row: {
+          account_id: string
+          created_at: string
+          photo_id: string
+          place: string
+          position: number
+        }
+        Insert: {
+          account_id: string
+          created_at?: string
+          photo_id: string
+          place: string
+          position: number
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          photo_id?: string
+          place?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_placements_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_placements_photo_id_fkey"
+            columns: ["photo_id"]
+            isOneToOne: false
+            referencedRelation: "photos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       photos: {
         Row: {
           account_id: string
@@ -565,18 +636,23 @@ export type Database = {
           client_marked_at: string | null
           created_at: string
           delivery_bytes: number | null
-          share_bytes: number | null
-          source_bytes: number | null
+          description: string | null
           error: string | null
           file_name: string | null
           files_at: string
           gallery_id: string
           height: number | null
+          hidden: boolean
           id: string
           ladder_rev: number
+          name: string | null
+          share_bytes: number | null
+          set_id: string | null
           sort_order: number
+          source_bytes: number | null
           status: string
           storage_path: string
+          tags: string[]
           taken_at: string | null
           thumbhash: string | null
           upload_id: string | null
@@ -595,18 +671,23 @@ export type Database = {
           client_marked_at?: string | null
           created_at?: string
           delivery_bytes?: number | null
-          share_bytes?: number | null
-          source_bytes?: number | null
+          description?: string | null
           error?: string | null
           file_name?: never
           files_at?: string
           gallery_id: string
           height?: number | null
+          hidden?: boolean
           id?: string
           ladder_rev?: number
+          name?: string | null
+          share_bytes?: number | null
+          set_id?: string | null
           sort_order?: number
+          source_bytes?: number | null
           status?: string
           storage_path: string
+          tags?: string[]
           taken_at?: string | null
           thumbhash?: string | null
           upload_id?: string | null
@@ -625,18 +706,23 @@ export type Database = {
           client_marked_at?: string | null
           created_at?: string
           delivery_bytes?: number | null
-          share_bytes?: number | null
-          source_bytes?: number | null
+          description?: string | null
           error?: string | null
           file_name?: never
           files_at?: string
           gallery_id?: string
           height?: number | null
+          hidden?: boolean
           id?: string
           ladder_rev?: number
+          name?: string | null
+          share_bytes?: number | null
+          set_id?: string | null
           sort_order?: number
+          source_bytes?: number | null
           status?: string
           storage_path?: string
+          tags?: string[]
           taken_at?: string | null
           thumbhash?: string | null
           upload_id?: string | null
@@ -672,6 +758,47 @@ export type Database = {
         }
         Relationships: []
       }
+      service_content: {
+        Row: {
+          account_id: string
+          draft: Json | null
+          enabled: boolean
+          published: Json | null
+          published_at: string | null
+          rev: number
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          account_id: string
+          draft?: Json | null
+          enabled?: boolean
+          published?: Json | null
+          published_at?: string | null
+          rev?: number
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          draft?: Json | null
+          enabled?: boolean
+          published?: Json | null
+          published_at?: string | null
+          rev?: number
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_content_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       upload_batches: {
         Row: {
           account_id: string
@@ -686,6 +813,7 @@ export type Database = {
           id: string
           ready_count: number
           settled_at: string | null
+          set_id: string | null
           skipped_count: number
           status: string
           total_bytes: number
@@ -704,6 +832,7 @@ export type Database = {
           id?: string
           ready_count?: number
           settled_at?: string | null
+          set_id?: string | null
           skipped_count?: number
           status?: string
           total_bytes: number
@@ -722,6 +851,7 @@ export type Database = {
           id?: string
           ready_count?: number
           settled_at?: string | null
+          set_id?: string | null
           skipped_count?: number
           status?: string
           total_bytes?: number
@@ -924,9 +1054,25 @@ export type Database = {
         Args: { p_from: string; p_photo_ids: string[]; p_to: string }
         Returns: Json
       }
+      studio_discard_service_draft: {
+        Args: { p_account: string; p_rev: number; p_slug: string }
+        Returns: number
+      }
+      studio_order_place: {
+        Args: { p_account: string; p_photo_ids: string[]; p_place: string }
+        Returns: undefined
+      }
+      studio_place_photo: {
+        Args: { p_on: boolean; p_photo_id: string; p_place: string }
+        Returns: string[]
+      }
       studio_publish_photos: {
         Args: { p_from: string; p_photo_ids: string[]; p_to: string }
         Returns: Json
+      }
+      studio_publish_service: {
+        Args: { p_account: string; p_rev: number; p_slug: string }
+        Returns: number
       }
       studio_renew_upload_tickets: {
         Args: { p_batch_id: string }
@@ -940,6 +1086,30 @@ export type Database = {
         Args: { p_upload_id: string }
         Returns: Json
       }
+      studio_save_service_draft: {
+        Args: { p_account: string; p_draft: Json; p_rev: number; p_slug: string }
+        Returns: number
+      }
+      studio_service_guard: {
+        Args: { p_account: string; p_slug: string }
+        Returns: undefined
+      }
+      studio_services: {
+        Args: { p_account: string }
+        Returns: {
+          draft: Json | null
+          enabled: boolean
+          published: Json | null
+          published_at: string | null
+          rev: number
+          slug: string
+          updated_at: string
+        }[]
+      }
+      studio_update_photo: {
+        Args: { p_changes: Json; p_photo_id: string }
+        Returns: Json
+      }
       studio_set_cover: {
         Args: { p_gallery_id: string; p_photo_id?: string }
         Returns: undefined
@@ -947,6 +1117,42 @@ export type Database = {
       studio_set_gallery_public: {
         Args: { p_category?: string; p_gallery_id: string; p_public: boolean }
         Returns: Json
+      }
+      studio_create_sets: {
+        Args: { p_gallery_id: string; p_labels: string[] }
+        Returns: Json
+      }
+      studio_delete_set: {
+        Args: { p_move_to: string | null; p_set_id: string }
+        Returns: Json
+      }
+      studio_move_photos_to_set: {
+        Args: { p_gallery_id: string; p_photo_ids: string[]; p_set_id: string }
+        Returns: Json
+      }
+      studio_move_set: {
+        Args: { p_position: number; p_set_id: string }
+        Returns: Json
+      }
+      studio_remove_sets: {
+        Args: { p_gallery_id: string }
+        Returns: number
+      }
+      studio_rename_set: {
+        Args: { p_label: string; p_set_id: string }
+        Returns: Json
+      }
+      studio_set_batch_set: {
+        Args: { p_batch_id: string; p_set_id: string | null }
+        Returns: undefined
+      }
+      studio_set_photos_hidden: {
+        Args: { p_gallery_id: string; p_hidden: boolean; p_photo_ids: string[] }
+        Returns: number
+      }
+      studio_set_service_enabled: {
+        Args: { p_account: string; p_on: boolean; p_slug: string }
+        Returns: boolean
       }
       studio_storage_cleanup: {
         Args: never

@@ -35,6 +35,7 @@ import {
 import { getPhotosByPaths } from "./albums";
 import { parseMark, type PhotoMark } from "./photo-marks";
 import { photoLadder } from "./photo-files";
+import { isSetsMissing, type GallerySet } from "./gallery-sets";
 
 // Untyped clients. Kept even after regenerating database.types.ts: the picker
 // query embeds a `photos(count)` aggregate, whose inferred type fights with the
@@ -107,6 +108,8 @@ export interface ClientGallery {
 export type GalleryPhoto = SignedPhoto & {
   id: string;
   mark: PhotoMark | null;
+  /** The set it is in, when the gallery is divided into sets. */
+  setId?: string | null;
 };
 
 export interface GalleryContent {
@@ -121,6 +124,8 @@ export interface GalleryContent {
   coverThumbhash?: string;
   /** Unix seconds. Always set now: every client gallery is signed. */
   signedUntil: number | null;
+  /** The gallery's sets in order; empty when it is not divided into sets. */
+  sets: GallerySet[];
 }
 
 function isExpired(expiresAt: string | null): boolean {
@@ -282,14 +287,36 @@ export async function getClientGallery(
  * not check the cookie — that is the page's job, and keeping the check in one
  * obvious place is worth more than a second one buried down here.
  */
+/**
+ * The name a download is saved under: the Studio's name with the file's own
+ * extension when it has none ("Sara by the window" + ".jpg"), else the file's.
+ */
+function downloadName(name: unknown, fileName: unknown): string | null {
+  const file = typeof fileName === "string" ? fileName : null;
+  if (typeof name !== "string" || !name.trim()) return file;
+  const ext = file?.match(/\.[A-Za-z0-9]{1,5}$/)?.[0] ?? "";
+  return ext && !name.toLowerCase().endsWith(ext.toLowerCase()) ? `${name}${ext}` : name;
+}
+
 export async function getGalleryContent(
   gallery: ClientGallery,
 ): Promise<GalleryContent> {
-  const { data, error } = await untypedAdmin()
-    .from("photos")
-    .select("storage_path, alt, sort_order, id, gallery_id, width, height, file_name, checksum8, thumbhash, variants, ladder_rev, share_bytes, delivery_bytes, source_bytes, client_mark, files_at")
-    .eq("gallery_id", gallery.id)
-    .order("sort_order", { ascending: true });
+  // The service key skips the visitors' rule, so a photo hidden in the Studio
+  // is left out here (20261121120000_photo_details.sql). Before that
+  // migration the columns do not exist: asked for again without them.
+  const query = (details: boolean) => {
+    const q = untypedAdmin()
+      .from("photos")
+      .select(
+        `storage_path, alt, sort_order, id, gallery_id, width, height, file_name, checksum8, thumbhash, variants, ladder_rev, share_bytes, delivery_bytes, source_bytes, client_mark, files_at${details ? ", name, description" : ""}`,
+      )
+      .eq("gallery_id", gallery.id);
+    return (details ? q.eq("hidden", false) : q).order("sort_order", { ascending: true });
+  };
+  let { data, error } = await query(true);
+  if (error && (error.code === "42703" || /column .* does not exist/.test(error.message ?? ""))) {
+    ({ data, error } = await query(false));
+  }
 
   if (error) {
     throw new Error(
@@ -297,11 +324,40 @@ export async function getGalleryContent(
     );
   }
 
-  const rows = [...(data ?? [])].sort(
+  // The untyped client: the rows are as loose as they always were here.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const rows = [...((data ?? []) as any[])].sort(
     (a, b) => a.sort_order - b.sort_order || String(a.id).localeCompare(String(b.id)),
   );
 
-  const coverPath = gallery.coverPath ?? rows[0]?.storage_path ?? null;
+  // The sets, and each photo's: only when the gallery has some. On a
+  // database without sets (20261122120000_gallery_sets.sql), none.
+  let sets: GallerySet[] = [];
+  const setOf = new Map<string, string | null>();
+  {
+    const found = await untypedAdmin()
+      .from("gallery_sets")
+      .select("id, label")
+      .eq("gallery_id", gallery.id)
+      .order("position", { ascending: true });
+    if (found.error && !isSetsMissing(found.error)) {
+      throw new Error(`Supabase: failed to load sets for "${gallery.slug}": ${found.error.message}`);
+    }
+    if (!found.error && found.data && found.data.length > 0) {
+      sets = found.data.map((s: { id: unknown; label: unknown }) => ({ id: String(s.id), label: String(s.label) }));
+      const assigned = await untypedAdmin().from("photos").select("id, set_id").eq("gallery_id", gallery.id);
+      if (assigned.error) {
+        throw new Error(`Supabase: failed to load sets for "${gallery.slug}": ${assigned.error.message}`);
+      }
+      for (const r of assigned.data ?? []) setOf.set(String(r.id), r.set_id ? String(r.set_id) : null);
+    }
+  }
+
+  // A hidden cover is not shown: the first photo stands in, as when none is chosen.
+  const coverPath =
+    (gallery.coverPath && rows.some((r) => r.storage_path === gallery.coverPath) ? gallery.coverPath : null) ??
+    rows[0]?.storage_path ??
+    null;
 
   // The row the cover came from, so the hero can use the ladder too. rows is
   // already sorted, so rows[0] is the same photo the cover falls back to.
@@ -369,10 +425,12 @@ export async function getGalleryContent(
 
   return {
     photos: rows.map((p) => ({
-      ...signedPhoto(p.storage_path, p.alt, expiresAt, {
+      // The description written in the Studio, else the automatic text. The
+      // name given in the Studio is what a download is saved as.
+      ...signedPhoto(p.storage_path, p.description || p.alt, expiresAt, {
         width: p.width,
         height: p.height,
-        fileName: p.file_name,
+        fileName: downloadName(p.name, p.file_name),
         sizes: sizesOf(p),
       }),
       ladder: ladderFor(p),
@@ -385,11 +443,13 @@ export async function getGalleryContent(
       // unrecognised value means the constraint moved and this code did not.
       // Rendering that photograph as unmarked is the conservative reading.
       mark: parseMark(p.client_mark),
+      ...(sets.length > 0 ? { setId: setOf.get(String(p.id)) ?? null } : {}),
     })),
     cover: coverPath ? signBunnyUrl(coverPath, { expiresAt }) : null,
     coverLadder: heroRow ? ladderFor(heroRow) : undefined,
     coverThumbhash: (heroRow?.thumbhash as string | null) ?? undefined,
     signedUntil: expiresAt,
+    sets,
   };
 }
 

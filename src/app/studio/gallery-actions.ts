@@ -17,6 +17,10 @@ import { STUDIO_HOME, studioGalleryPath } from "@/src/lib/studio/config";
 import { endOfStudioDay } from "@/src/lib/studio/gallery";
 import { publicPath } from "@/src/lib/studio/galleries";
 import { alsoRefreshLiveSite } from "@/src/lib/studio/live-site";
+import { isPlace } from "@/src/lib/placements";
+import { nextExpiry } from "@/src/lib/bunny-sign";
+import { originalUrl } from "@/src/lib/photo-files";
+import type { GallerySet } from "@/src/lib/gallery-sets";
 import { PASSKEY_MAX, PASSKEY_MIN, generatePasskey } from "@/src/lib/studio/passkey";
 import { requireStudio } from "@/src/lib/studio/session";
 import { categoryProblem, isValidSlug, slugify } from "@/src/lib/studio/slug";
@@ -102,6 +106,18 @@ const REASONS: Record<string, string> = {
   not_member: "notFound",
   not_client: "notFound",
   photo_not_found: "notFound",
+  not_album: "notAlbum",
+  place: "invalid",
+  place_full: "placeFull",
+  name: "photoName",
+  description: "photoDescription",
+  tags: "photoTags",
+  invalid: "invalid",
+  set_label: "setLabel",
+  set_label_taken: "setLabelTaken",
+  sets_full: "setsFull",
+  set_not_found: "notFound",
+  set_target: "invalid",
 };
 
 /** A Supabase error -> a key under `errors`. */
@@ -581,4 +597,275 @@ export async function setGalleryPublic(_prev: FormState, form: FormData): Promis
   await expireSiteCaches(own.slug);
   refresh();
   return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Where a photo is shown: Best picks and the service pages ("Add to...")
+// ---------------------------------------------------------------------------
+
+export interface PlaceResult {
+  /** Every place the photo is in now, sorted. */
+  places?: string[];
+  error?: string;
+}
+
+/**
+ * Put a photo on a place's list (at the end), or take it off. Plain arguments
+ * rather than a form: the menu on each photo calls it on a click, and the
+ * grid updates from what comes back.
+ *
+ * Only album photos go on: a client photo is published to an album first. The
+ * database decides that too (studio_place_photo); this gives the sentence.
+ */
+export async function placePhoto(galleryId: string, photoId: string, place: string, on: boolean): Promise<PlaceResult> {
+  const own = await ownGallery(galleryId);
+  if (!own) return { error: "notFound" };
+  if (!isPlace(place) || !/^[0-9a-f-]{36}$/i.test(photoId)) return { error: "invalid" };
+  if (on && own.kind !== "album") return { error: "notAlbum" };
+
+  const supabase = await studioSupabase();
+  const { data, error } = await supabase.rpc("studio_place_photo", {
+    p_photo_id: photoId,
+    p_place: place,
+    p_on: on,
+  });
+  if (error) {
+    // PGRST202: the function is not in the database: the migration is not run yet.
+    return { error: error.code === "PGRST202" ? "placesNotSetUp" : reasonOf(error) };
+  }
+
+  // Best picks and the service pages are cached under "albums", here and on
+  // the live site.
+  await expireSiteCaches(own.slug);
+  return { places: data ?? [] };
+}
+
+// ---------------------------------------------------------------------------
+// One photo's details: name, description, tags, shown or hidden (2026-11-21)
+// ---------------------------------------------------------------------------
+
+/** What a photo's details are after a change. */
+export interface PhotoDetails {
+  /** The name given in the Studio, or null for the file's own. */
+  name: string | null;
+  fileName: string;
+  description: string | null;
+  tags: string[];
+  hidden: boolean;
+}
+
+export type PhotoResult = { ok: true; photo: PhotoDetails } | { ok?: false; error: string };
+
+export interface PhotoChanges {
+  name?: string | null;
+  description?: string | null;
+  tags?: string[];
+  hidden?: boolean;
+}
+
+const UUID = /^[0-9a-f-]{36}$/i;
+
+/** Is the photo in this gallery? The database checks the account; this checks the gallery. */
+async function inGallery(galleryId: string, photoId: string): Promise<{ storage_path: string } | null> {
+  if (!UUID.test(photoId)) return null;
+  const supabase = await studioSupabase();
+  const { data } = await supabase
+    .from("photos")
+    .select("storage_path")
+    .eq("id", photoId)
+    .eq("gallery_id", galleryId)
+    .limit(1);
+  return data?.[0] ?? null;
+}
+
+/**
+ * Renames, describes, tags, hides or shows one photo. Only the keys given
+ * change. Renaming changes the name only: the stored file keeps its address.
+ */
+export async function updatePhoto(galleryId: string, photoId: string, changes: PhotoChanges): Promise<PhotoResult> {
+  const own = await ownGallery(galleryId);
+  if (!own) return { error: "notFound" };
+  if (!(await inGallery(own.id, photoId))) return { error: "notFound" };
+
+  const patch: Record<string, unknown> = {};
+  if ("name" in changes) patch.name = changes.name ?? null;
+  if ("description" in changes) patch.description = changes.description ?? null;
+  if ("tags" in changes) patch.tags = Array.isArray(changes.tags) ? changes.tags : null;
+  if ("hidden" in changes) patch.hidden = changes.hidden;
+  if (Object.keys(patch).length === 0) return { error: "invalid" };
+
+  const supabase = await studioSupabase();
+  const { data, error } = await supabase.rpc("studio_update_photo", { p_photo_id: photoId, p_changes: patch as never });
+  if (error) {
+    // PGRST202: the function is not in the database: the migration is not run yet.
+    return { error: error.code === "PGRST202" ? "detailsNotSetUp" : reasonOf(error) };
+  }
+
+  await expireSiteCaches(own.slug);
+  refresh();
+  const d = (data ?? {}) as Record<string, unknown>;
+  return {
+    ok: true,
+    photo: {
+      name: typeof d.name === "string" ? d.name : null,
+      fileName: typeof d.fileName === "string" ? d.fileName : "",
+      description: typeof d.description === "string" ? d.description : null,
+      tags: Array.isArray(d.tags) ? d.tags.filter((t): t is string => typeof t === "string") : [],
+      hidden: d.hidden === true,
+    },
+  };
+}
+
+/** Hides or shows many photos of one gallery at once. */
+export async function setPhotosHidden(
+  galleryId: string,
+  photoIds: string[],
+  hidden: boolean,
+): Promise<{ ok: true; changed: number } | { ok?: false; error: string }> {
+  const own = await ownGallery(galleryId);
+  if (!own) return { error: "notFound" };
+  const ids = [...new Set(photoIds)].filter((id) => UUID.test(id));
+  if (ids.length === 0 || ids.length > 500 || typeof hidden !== "boolean") return { error: "invalid" };
+
+  const supabase = await studioSupabase();
+  const { data, error } = await supabase.rpc("studio_set_photos_hidden", {
+    p_gallery_id: own.id,
+    p_photo_ids: ids,
+    p_hidden: hidden,
+  });
+  if (error) return { error: error.code === "PGRST202" ? "detailsNotSetUp" : reasonOf(error) };
+
+  await expireSiteCaches(own.slug);
+  refresh();
+  return { ok: true, changed: Number(data ?? 0) };
+}
+
+/**
+ * The address of the photo's original file, for Download original. Signed
+ * for a few days when the file is in the private zone.
+ */
+export async function originalLink(galleryId: string, photoId: string): Promise<{ url: string } | { error: string }> {
+  const own = await ownGallery(galleryId);
+  if (!own) return { error: "notFound" };
+  const row = await inGallery(own.id, photoId);
+  if (!row) return { error: "notFound" };
+  const url = originalUrl(row.storage_path, nextExpiry());
+  return url ? { url } : { error: "failed" };
+}
+
+// ---------------------------------------------------------------------------
+// Sets (20261122120000_gallery_sets.sql): a gallery divided into up to 10
+// sets, tabs on its page. Each answers with the gallery's sets afterwards.
+// ---------------------------------------------------------------------------
+
+export type SetsResult = { ok: true; sets: GallerySet[] } | { ok?: false; error: string };
+
+const SET_LABEL_MAX = 40;
+
+function setsFrom(data: unknown): GallerySet[] {
+  if (!Array.isArray(data)) return [];
+  return data
+    .filter((s): s is { id: unknown; label: unknown } => Boolean(s) && typeof s === "object")
+    .map((s) => ({ id: String(s.id), label: String(s.label) }));
+}
+
+/** PGRST202: the function is not in the database, the migration is not run yet. */
+function setsError(error: { message?: string; code?: string }): string {
+  return error.code === "PGRST202" ? "setsNotSetUp" : reasonOf(error);
+}
+
+function cleanLabel(label: unknown): string | null {
+  const v = typeof label === "string" ? label.trim() : "";
+  const control = [...v].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127);
+  return v.length >= 1 && v.length <= SET_LABEL_MAX && !control ? v : null;
+}
+
+/** The set, if it is one of this gallery's. */
+async function ownSet(galleryId: string, setId: string): Promise<Own | null> {
+  const own = await ownGallery(galleryId);
+  if (!own || !UUID.test(setId)) return null;
+  const supabase = await studioSupabase();
+  const { data } = await supabase.from("gallery_sets").select("id").eq("id", setId).eq("gallery_id", own.id).limit(1);
+  return data?.[0] ? own : null;
+}
+
+async function setsDone(slug: string, data: unknown): Promise<SetsResult> {
+  await expireSiteCaches(slug);
+  refresh();
+  return { ok: true, sets: setsFrom(data) };
+}
+
+/** New sets at the end. The first sets of a gallery take all its photos. */
+export async function createSets(galleryId: string, labels: string[]): Promise<SetsResult> {
+  const own = await ownGallery(galleryId);
+  if (!own) return { error: "notFound" };
+  if (!Array.isArray(labels) || labels.length === 0 || labels.length > 10) return { error: "invalid" };
+  const clean = labels.map(cleanLabel);
+  if (clean.some((l) => l === null)) return { error: "setLabel" };
+  const lower = clean.map((l) => l!.toLowerCase());
+  if (new Set(lower).size !== lower.length) return { error: "setLabelTaken" };
+
+  const supabase = await studioSupabase();
+  const { data, error } = await supabase.rpc("studio_create_sets", { p_gallery_id: own.id, p_labels: clean as string[] });
+  if (error) return { error: setsError(error) };
+  return setsDone(own.slug, data);
+}
+
+export async function renameSet(galleryId: string, setId: string, label: string): Promise<SetsResult> {
+  const own = await ownSet(galleryId, setId);
+  if (!own) return { error: "notFound" };
+  const clean = cleanLabel(label);
+  if (!clean) return { error: "setLabel" };
+  const supabase = await studioSupabase();
+  const { data, error } = await supabase.rpc("studio_rename_set", { p_set_id: setId, p_label: clean });
+  if (error) return { error: setsError(error) };
+  return setsDone(own.slug, data);
+}
+
+/** The set to another place in the order, 0 first. */
+export async function moveSet(galleryId: string, setId: string, position: number): Promise<SetsResult> {
+  const own = await ownSet(galleryId, setId);
+  if (!own) return { error: "notFound" };
+  if (!Number.isInteger(position)) return { error: "invalid" };
+  const supabase = await studioSupabase();
+  const { data, error } = await supabase.rpc("studio_move_set", { p_set_id: setId, p_position: position });
+  if (error) return { error: setsError(error) };
+  return setsDone(own.slug, data);
+}
+
+/** Deletes a set; its photos go to `moveTo` (null: the first of the others). */
+export async function deleteSet(galleryId: string, setId: string, moveTo: string | null): Promise<SetsResult> {
+  const own = await ownSet(galleryId, setId);
+  if (!own) return { error: "notFound" };
+  if (moveTo !== null && (!UUID.test(moveTo) || moveTo === setId)) return { error: "invalid" };
+  const supabase = await studioSupabase();
+  const { data, error } = await supabase.rpc("studio_delete_set", { p_set_id: setId, p_move_to: moveTo });
+  if (error) return { error: setsError(error) };
+  return setsDone(own.slug, data);
+}
+
+/** Every set goes; the photos stay, as one list. */
+export async function removeSets(galleryId: string): Promise<SetsResult> {
+  const own = await ownGallery(galleryId);
+  if (!own) return { error: "notFound" };
+  const supabase = await studioSupabase();
+  const { error } = await supabase.rpc("studio_remove_sets", { p_gallery_id: own.id });
+  if (error) return { error: setsError(error) };
+  return setsDone(own.slug, []);
+}
+
+/** Photos of the gallery into one of its sets. */
+export async function movePhotosToSet(galleryId: string, photoIds: string[], setId: string): Promise<SetsResult> {
+  const own = await ownGallery(galleryId);
+  if (!own) return { error: "notFound" };
+  const ids = [...new Set(Array.isArray(photoIds) ? photoIds : [])].filter((id) => UUID.test(id));
+  if (ids.length === 0 || ids.length > 500 || !UUID.test(setId)) return { error: "invalid" };
+  const supabase = await studioSupabase();
+  const { data, error } = await supabase.rpc("studio_move_photos_to_set", {
+    p_gallery_id: own.id,
+    p_photo_ids: ids,
+    p_set_id: setId,
+  });
+  if (error) return { error: setsError(error) };
+  return setsDone(own.slug, data);
 }

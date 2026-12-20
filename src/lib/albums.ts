@@ -12,6 +12,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 
 import type { PhotoMark } from "./photo-marks";
+import { isSetsMissing, type GallerySet } from "./gallery-sets";
 import {
   getExcludeManifest,
   isAlbumHidden,
@@ -67,6 +68,8 @@ export interface AlbumPhoto {
    * (a portfolio album); `null` means it has one and it is unset.
    */
   mark?: PhotoMark | null;
+  /** The set it is in, on a gallery divided into sets. See gallery-sets.ts. */
+  setId?: string | null;
 }
 
 export interface AlbumData {
@@ -94,6 +97,9 @@ export interface AlbumData {
   /** Total photos in the gallery. Populated even when `photos` is empty, so
    *  card grids can show "12 photos" without loading 12 rows. */
   photoCount: number;
+  /** The gallery's sets, in order, when it is divided into sets: tabs on its
+   *  page. Absent or empty: one list, as before. */
+  sets?: GallerySet[];
 }
 
 type GalleryRow = Database["public"]["Tables"]["galleries"]["Row"];
@@ -128,7 +134,33 @@ type PhotoRow = Pick<
   | "delivery_bytes"
   | "source_bytes"
   | "files_at"
->;
+> & {
+  /**
+   * From 20261121120000_photo_details.sql: the description written in the
+   * Studio (the site shows it instead of the automatic alt text) and the
+   * Portfolio categories the photo is also filed under. Absent before it.
+   */
+  description?: string | null;
+  tags?: string[] | null;
+};
+
+/** A column the database does not have: 20261121120000_photo_details.sql is not run yet. */
+function isMissingColumn(error: { code?: string; message?: string } | null): boolean {
+  return Boolean(error && (error.code === "42703" || /column .* does not exist/.test(error.message ?? "")));
+}
+
+/**
+ * The query asking for the photo details, or, on a database without them,
+ * the same query without. Two literals because supabase-js parses the select
+ * at the type level and only understands literals.
+ */
+async function detailsOr<A extends { error: { code?: string; message?: string } | null }, B>(
+  withDetails: () => PromiseLike<A>,
+  without: () => PromiseLike<B>,
+): Promise<A | B> {
+  const first = await withDetails();
+  return isMissingColumn(first.error) ? without() : first;
+}
 
 /**
  * One album cover, as the card-grid query fetches it.
@@ -169,7 +201,7 @@ function ladderFor(p: LadderRow): LadderSources | undefined {
 function toPhoto(p: PhotoRow): AlbumPhoto {
   return {
     src: originalUrl(p.storage_path, publicPageExpiry()),
-    alt: p.alt ?? undefined,
+    alt: p.description || p.alt || undefined,
     width: p.width ?? undefined,
     height: p.height ?? undefined,
     fileName: p.file_name ?? undefined,
@@ -199,6 +231,7 @@ function toAlbum(
   photos: PhotoRow[],
   count?: number,
   coverRow?: CoverRow,
+  sets?: { sets: GallerySet[]; setOf: Map<string, string | null> },
 ): AlbumData {
   const ordered = [...photos].sort(
     (a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id),
@@ -228,8 +261,35 @@ function toAlbum(
     coverThumbhash: heroRow?.thumbhash ?? undefined,
     // Sorted above rather than in the query so this doesn't depend on which
     // spelling of the nested-order option your supabase-js minor uses.
-    photos: ordered.map(toPhoto),
+    photos: sets
+      ? ordered.map((p) => ({ ...toPhoto(p), setId: sets.setOf.get(p.id) ?? null }))
+      : ordered.map(toPhoto),
     photoCount: count ?? photos.length,
+    ...(sets ? { sets: sets.sets } : {}),
+  };
+}
+
+/**
+ * A gallery's sets and the set of each photo a visitor can see, or undefined
+ * when it is not divided into sets (or the database has no sets yet).
+ */
+async function readSets(galleryId: string): Promise<{ sets: GallerySet[]; setOf: Map<string, string | null> } | undefined> {
+  const { data, error } = await supabaseRead()
+    .from("gallery_sets")
+    .select("id, label")
+    .eq("gallery_id", galleryId)
+    .order("position", { ascending: true });
+  if (isSetsMissing(error)) return undefined;
+  if (error) throw new Error(`Supabase: failed to load sets: ${error.message}`);
+  if (!data || data.length === 0) return undefined;
+  const { data: rows, error: rowsError } = await supabaseRead()
+    .from("photos")
+    .select("id, set_id")
+    .eq("gallery_id", galleryId);
+  if (rowsError) throw new Error(`Supabase: failed to load sets: ${rowsError.message}`);
+  return {
+    sets: data.map((s) => ({ id: s.id, label: s.label })),
+    setOf: new Map((rows ?? []).map((r) => [r.id, r.set_id])),
   };
 }
 
@@ -293,18 +353,29 @@ async function fetchAlbumBySlug(slug: string): Promise<AlbumData | undefined> {
 
   const [manifest, { data, error }] = await Promise.all([
     getExcludeManifest(),
-    supabaseRead()
-      .from("galleries")
-      // Explicit column list rather than photos(*), because photos is readable
-      // by the anon role and photos(*) shipped the worker's operational columns —
-      // status, attempts, claimed_at and the error text — to every browser that
-      // opened an album page. One string literal: supabase-js parses this at the
-      // type level and its parser only understands literals.
-      .select("*, photos(id, gallery_id, storage_path, file_name, alt, width, height, aspect_ratio, bytes, taken_at, sort_order, created_at, checksum8, thumbhash, variants, ladder_rev, share_bytes, delivery_bytes, source_bytes, files_at)")
-      .eq("kind", "album")
-      .ilike("slug", pattern)
-      .limit(1)
-      .maybeSingle(),
+    detailsOr(
+      () =>
+        supabaseRead()
+          .from("galleries")
+          // Explicit column list rather than photos(*), because photos is readable
+          // by the anon role and photos(*) shipped the worker's operational columns —
+          // status, attempts, claimed_at and the error text — to every browser that
+          // opened an album page. One string literal: supabase-js parses this at the
+          // type level and its parser only understands literals.
+          .select("*, photos(id, gallery_id, storage_path, file_name, alt, description, width, height, aspect_ratio, bytes, taken_at, sort_order, created_at, checksum8, thumbhash, variants, ladder_rev, share_bytes, delivery_bytes, source_bytes, files_at)")
+          .eq("kind", "album")
+          .ilike("slug", pattern)
+          .limit(1)
+          .maybeSingle(),
+      () =>
+        supabaseRead()
+          .from("galleries")
+          .select("*, photos(id, gallery_id, storage_path, file_name, alt, width, height, aspect_ratio, bytes, taken_at, sort_order, created_at, checksum8, thumbhash, variants, ladder_rev, share_bytes, delivery_bytes, source_bytes, files_at)")
+          .eq("kind", "album")
+          .ilike("slug", pattern)
+          .limit(1)
+          .maybeSingle(),
+    ),
   ]);
 
   if (error) throw new Error(`Supabase: failed to load album "${slug}": ${error.message}`);
@@ -332,7 +403,7 @@ async function fetchAlbumBySlug(slug: string): Promise<AlbumData | undefined> {
   if (all.length > 0 && visible.length === 0) return undefined;
 
   gallery.cover_path = coverAfterCuration(gallery.cover_path, visible, manifest);
-  return toAlbum(gallery, visible);
+  return toAlbum(gallery, visible, undefined, undefined, await readSets(gallery.id));
 }
 
 /**
@@ -573,10 +644,28 @@ export async function getAllAlbums(): Promise<AlbumData[]> {
  * getPortfolioPhotos() returns the rows instead.
  */
 
+/**
+ * The portfolio category a photo is under, before portfolio-exclude.json gives
+ * it a label.
+ *
+ * The album's folder decides: "Portraits/sara" → "Portraits". A photo
+ * published from a client gallery, or moved here from another album, keeps a
+ * path elsewhere and belongs where its album is. A hand-made album has no
+ * folder, so its photos go by their own path; a file at the root has no
+ * folder to be grouped under, which is what "Other" is for.
+ */
+function categoryOf(path: string, folder: string | null | undefined): string {
+  const by = folder || (isPrivatePath(path) ? "" : path);
+  const slash = by.indexOf("/");
+  return slash === -1 ? (folder ? by : "Other") : by.slice(0, slash);
+}
+
 /** A portfolio tile: everything AlbumPhoto has, plus how it is filtered. */
 export interface PortfolioPhoto extends AlbumPhoto {
   /** Top-level folder — "WIUT", "Portraits" — or "Other" for root files. */
   category: string;
+  /** Categories given in the Studio as tags: it is filed under these too. */
+  tags?: string[];
   /** In a category hidden by portfolio-exclude.json. */
   hidden: boolean;
 }
@@ -593,11 +682,20 @@ const loadPortfolioPhotos = unstable_cache(
   async (): Promise<PortfolioPhoto[]> => {
     const [manifest, { data, error }] = await Promise.all([
       getExcludeManifest(),
-      supabaseRead()
-        .from("photos")
-        .select("id, gallery_id, storage_path, file_name, alt, width, height, aspect_ratio, bytes, taken_at, sort_order, created_at, checksum8, thumbhash, variants, ladder_rev, share_bytes, delivery_bytes, source_bytes, files_at, galleries!inner(kind, bunny_folder)")
-        .eq("galleries.kind", "album")
-        .order("sort_order", { ascending: true }),
+      detailsOr(
+        () =>
+          supabaseRead()
+            .from("photos")
+            .select("id, gallery_id, storage_path, file_name, alt, description, tags, width, height, aspect_ratio, bytes, taken_at, sort_order, created_at, checksum8, thumbhash, variants, ladder_rev, share_bytes, delivery_bytes, source_bytes, files_at, galleries!inner(kind, bunny_folder)")
+            .eq("galleries.kind", "album")
+            .order("sort_order", { ascending: true }),
+        () =>
+          supabaseRead()
+            .from("photos")
+            .select("id, gallery_id, storage_path, file_name, alt, width, height, aspect_ratio, bytes, taken_at, sort_order, created_at, checksum8, thumbhash, variants, ladder_rev, share_bytes, delivery_bytes, source_bytes, files_at, galleries!inner(kind, bunny_folder)")
+            .eq("galleries.kind", "album")
+            .order("sort_order", { ascending: true }),
+      ),
     ]);
 
     if (error) {
@@ -614,21 +712,17 @@ const loadPortfolioPhotos = unstable_cache(
       // a `Folder/*` and a single file behave identically everywhere.
       if (isPhotoExcluded(path, rows)) continue;
 
-      // The album's folder decides: "Portraits/sara" → "Portraits". A photo
-      // published from a client gallery, or moved here from another album,
-      // keeps a path elsewhere and belongs where its album is. A hand-made
-      // album has no folder, so its photos go by their own path; a file at the
-      // root has no folder to be grouped under, which is what "Other" is for.
       const gallery = Array.isArray(row.galleries) ? row.galleries[0] : row.galleries;
-      const by = gallery?.bunny_folder || (isPrivatePath(path) ? "" : path);
-      const slash = by.indexOf("/");
-      const rawCategory = slash === -1 ? (gallery?.bunny_folder ? by : "Other") : by.slice(0, slash);
+      const rawCategory = categoryOf(path, gallery?.bunny_folder);
 
       const { galleries: _g, ...photo } = row;
       void _g;
+      const category = manifest.categoryLabels[rawCategory] ?? rawCategory;
+      const tags = ("tags" in photo && Array.isArray(photo.tags) ? photo.tags : []).filter((t) => t !== category);
       out.push({
         ...toPhoto(photo),
-        category: manifest.categoryLabels[rawCategory] ?? rawCategory,
+        category,
+        ...(tags.length ? { tags } : {}),
         hidden: manifest.hiddenCategories.includes(rawCategory),
       });
     }
@@ -698,6 +792,102 @@ export async function getPhotosByPaths(
     const why = e instanceof Error ? e.message : String(e);
     console.warn(`[albums] Could not resolve photo paths: ${why}`);
     return {};
+  }
+}
+
+// Placements: Best picks and the service rails, chosen in the Studio
+
+/** A photograph chosen for a place in the Studio, with what its caption needs. */
+export interface PlacedPhoto {
+  photo: AlbumPhoto;
+  /** Its storage path. The captions written in the code are keyed by it. */
+  path: string;
+  /** Its portfolio category, named as on the Portfolio page ("Portraits"). */
+  category: string;
+  /** The album it is in. */
+  albumTitle: string;
+  /** The album's date as written in the Studio, or else its year. */
+  albumDate: string;
+}
+
+/** place ("best-picks", "service:portraits") → its photographs, in order. */
+export type Placements = Record<string, PlacedPhoto[]>;
+
+/** The table is not in the database yet: 20261119120000 has not been run. */
+function isMissingTable(error: { code?: string; message?: string }): boolean {
+  return error.code === "PGRST205" || error.code === "42P01" || /photo_placements/.test(error.message ?? "");
+}
+
+/**
+ * Every placement a visitor may see: photos in published, public albums only
+ * (the table's policy, and the photos and galleries policies under it).
+ *
+ * `null` when the table does not exist yet, so the pages keep the lists in
+ * the code. Tagged "albums" like everything here: a change in the Studio
+ * expires that tag, on this deployment and on the live site.
+ */
+const loadPlacements = unstable_cache(
+  async (): Promise<Placements | null> => {
+    const [manifest, { data, error }] = await Promise.all([
+      getExcludeManifest(),
+      detailsOr(
+        () =>
+          supabaseRead()
+            .from("photo_placements")
+            .select(
+              "place, position, photos!inner(id, gallery_id, storage_path, file_name, alt, description, width, height, aspect_ratio, bytes, taken_at, sort_order, created_at, checksum8, thumbhash, variants, ladder_rev, share_bytes, delivery_bytes, source_bytes, files_at, galleries!inner(title, date_label, year, bunny_folder))",
+            )
+            .order("position", { ascending: true })
+            .order("created_at", { ascending: true }),
+        () =>
+          supabaseRead()
+            .from("photo_placements")
+            .select(
+              "place, position, photos!inner(id, gallery_id, storage_path, file_name, alt, width, height, aspect_ratio, bytes, taken_at, sort_order, created_at, checksum8, thumbhash, variants, ladder_rev, share_bytes, delivery_bytes, source_bytes, files_at, galleries!inner(title, date_label, year, bunny_folder))",
+            )
+            .order("position", { ascending: true })
+            .order("created_at", { ascending: true }),
+      ),
+    ]);
+
+    if (error) {
+      if (isMissingTable(error)) return null;
+      throw new Error(`Supabase: failed to load placements: ${error.message}`);
+    }
+
+    const out: Placements = {};
+    for (const row of data ?? []) {
+      const photoRow = Array.isArray(row.photos) ? row.photos[0] : row.photos;
+      if (!photoRow) continue;
+      const { galleries, ...photo } = photoRow;
+      const gallery = Array.isArray(galleries) ? galleries[0] : galleries;
+      const rawCategory = categoryOf(photo.storage_path, gallery?.bunny_folder);
+      (out[row.place] ??= []).push({
+        photo: { ...toPhoto(photo), id: photo.id },
+        path: photo.storage_path,
+        category: manifest.categoryLabels[rawCategory] ?? rawCategory,
+        albumTitle: gallery?.title ?? "",
+        albumDate: gallery?.date_label || gallery?.year || "",
+      });
+    }
+    return out;
+  },
+  ["photo-placements"],
+  { revalidate: REVALIDATE_SECONDS, tags: ["albums"] },
+);
+
+/**
+ * The places' photographs, or `null` when the site should use the lists in
+ * the code: before the migration, and if the database cannot be reached (the
+ * code lists are a better fallback than empty sections).
+ */
+export async function getPlacements(): Promise<Placements | null> {
+  try {
+    return await withRetry("albums", loadPlacements);
+  } catch (e) {
+    const why = e instanceof Error ? e.message : String(e);
+    console.warn(`[albums] Could not load placements: ${why}`);
+    return null;
   }
 }
 
