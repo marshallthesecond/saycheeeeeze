@@ -67,8 +67,6 @@
     "showAllPhotos": "Barcha fotolarni ko'rish",
     "errorTitle": "Fotolarni yuklab bo'lmadi",
     "errorBody": "Kutubxonaga ulanib bo'lmadi. Bu odatda vaqtinchalik.",
-    "clientGalleries": "Mijoz galereyalari",
-    "clientGalleriesHint": "So'nggi suratga olishlar",
     "privateGallery": "Yopiq galereya",
     "privateGalleryHint": "O'zingiznikini kod bilan oching",
     "photoCount": "{n} ta foto",
@@ -376,7 +374,12 @@
     "colName": "Nomi",
     "colDimensions": "O'lchami",
     "colSize": "Hajmi",
-    "swipeHint": "Yon tomonga suring, yopish uchun tepaga suring"
+    "swipeHint": "Yon tomonga suring, yopish uchun tepaga suring",
+    "tools": "Galereya vositalari",
+    "askChange": "O'zgartirishni so'rash",
+    "hideSidebar": "Panelni yashirish",
+    "showSidebar": "Panelni ko'rsatish",
+    "selectedCount": "{n} ta tanlandi"
   },
   "gate": {
     "eyebrow": "Yopiq galereya",
@@ -566,6 +569,13 @@
       "addMore": "Yana qo'shish",
       "done": "Tayyor",
       "note": "Bu sinov versiyasi: hech narsa yuklanmaydi, suratlaringiz qurilmangizda qoladi."
+    },
+    "find": {
+      "title": "Galereyangizni toping",
+      "body": "Ismingizni, keyin men yuborgan kodni kiriting.",
+      "search": "Ismingiz yoki galereya nomi",
+      "none": "Bu nomdagi galereya ro'yxatda yo'q. Agar sizga havola yuborgan bo'lsam, o'shani oching.",
+      "more": "Yana {n} ta. Qidiruvni toraytirish uchun yozishda davom eting."
     }
   },
   "aboutPage": {

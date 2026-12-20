@@ -48,6 +48,20 @@ export function entryPackage(service: ServiceData): ServicePackage | undefined {
 }
 
 /**
+ * The picture that stands for the whole service, as the Studio's Services list
+ * shows it (2026-12-20): the darkened ground of a stack hero, else the cover,
+ * with the focus point chosen in the Studio. The session lists and cards on
+ * Home and About use it, so the cover picked in the Studio is the service's
+ * picture everywhere once it is published.
+ */
+export function serviceCover(service: ServiceData): { path: string; focus: { x: number; y: number } } {
+  return {
+    path: service.hero?.groundPath ?? service.coverPath,
+    focus: service.coverFocus ?? { x: 50, y: 50 },
+  };
+}
+
+/**
  * Finds one bookable package by its id, across every service.
  *
  * This is what makes a package on a service page the same object the booking

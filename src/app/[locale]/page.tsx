@@ -17,7 +17,8 @@ import { getGalleryIndex } from "@/src/lib/client-galleries";
 import { planSessions } from "@/src/lib/shoot-plan";
 import { getLiveServices } from "@/src/lib/live-services";
 import { nextFreeDays } from "@/src/lib/next-free-days";
-import { HOME_PHOTO_PATHS, SESSION_PHOTOS } from "./about/photos";
+import { SESSION_PHOTOS } from "./about/photos";
+import { sessionPicturePaths, sessionPicturesFor } from "@/src/lib/session-summaries";
 import HomeContent from "./HomeContent";
 
 // Localised per locale. A static `metadata` object cannot be, because it is
@@ -45,24 +46,19 @@ export default async function HomePage({
   const locale: Locale = isLocale(raw) ? (raw as Locale) : "ru";
   const schema = businessSchema(locale);
 
+  // The services first, then their covers' photos, alongside everything else.
+  const services = getLiveServices();
   const [albums, photoIndex, galleries, liveServices, freeDays] = await Promise.all([
     getAllAlbums(),
-    getPhotosByPaths(HOME_PHOTO_PATHS),
+    services.then((live) => getPhotosByPaths(sessionPicturePaths(live, SESSION_PHOTOS))),
     getGalleryIndex(),
-    getLiveServices(),
+    services,
     nextFreeDays(3),
   ]);
 
-  // As the site shows them: the Studio's titles, lengths and prices. A service
-  // turned off is not listed.
-  const sessions = planSessions(
-    locale,
-    (slug) => {
-      const path = SESSION_PHOTOS[slug];
-      return path ? photoIndex[path] : undefined;
-    },
-    liveServices,
-  );
+  // As the site shows them: the Studio's titles, lengths, prices and covers.
+  // A service turned off is not listed.
+  const sessions = planSessions(locale, sessionPicturesFor(liveServices, photoIndex, SESSION_PHOTOS), liveServices);
 
   return (
     <>

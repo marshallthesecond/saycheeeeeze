@@ -29,7 +29,12 @@ export default function LanguageSwitcher({ className = "" }: { className?: strin
       // the switcher sits in StickyHeader, which is transparent over a hero
       // photograph until you scroll, so it has to read on a photo in either
       // theme as well as on the page.
-      className={`inline-flex items-center gap-0.5 rounded-full bg-[color-mix(in_oklab,var(--background)_90%,transparent)] backdrop-blur-md p-0.5 ${className}`}
+      //
+      // Square-cornered like the rest of the site since 2026-12-20. It was a
+      // pill, and once the corners went edgy (2026-12-11) the chosen language's
+      // near-square chip poked out of the pill's round end. Now the ground is
+      // 4px and the chips 2px inside 2px of padding, so the corners nest.
+      className={`inline-flex items-center gap-0.5 rounded-lg bg-[color-mix(in_oklab,var(--background)_90%,transparent)] backdrop-blur-md p-0.5 ${className}`}
     >
       {locales.map((loc) => (
         <button

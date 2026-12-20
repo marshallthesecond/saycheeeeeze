@@ -18,7 +18,7 @@ import { getAlbumPhotos, getAllAlbums, getPhotosByPaths, getPlacements, getPortf
 import { bunnyUrl } from "@/src/lib/bunny-url";
 import { BEST_PICKS_PLACE, servicePlace } from "@/src/lib/placements";
 import { getGalleryIndex } from "@/src/lib/client-galleries";
-import { sessionSummaries } from "@/src/lib/session-summaries";
+import { sessionPicturePaths, sessionPicturesFor, sessionSummaries } from "@/src/lib/session-summaries";
 import { formatSom } from "@/src/lib/packages";
 import { entryPackage, getServiceBySlug, offeredPackages, pickLocale } from "@/src/lib/services";
 import { getLiveServices } from "@/src/lib/live-services";
@@ -87,25 +87,22 @@ export default async function AboutPage({
 
   // Resolved server-side so the client gets real dimensions, ThumbHashes and
   // derivative URLs in the first render payload.
+  // The services first, so their covers are resolved with the rest.
+  const services = getLiveServices();
   const [albums, portfolio, photoIndex, liveServices, galleries, placements] = await Promise.all([
     getAllAlbums(),
     getPortfolioPhotos(),
-    getPhotosByPaths([...ABOUT_PHOTO_PATHS, ...pitchPaths]),
-    getLiveServices(),
+    services.then((live) =>
+      getPhotosByPaths([...ABOUT_PHOTO_PATHS, ...pitchPaths, ...sessionPicturePaths(live, SESSION_PHOTOS)]),
+    ),
+    services,
     getGalleryIndex(),
     getPlacements(),
   ]);
 
-  // The Studio's titles and prices; a service turned off is not listed, and
-  // the pitch goes when Portraits is off.
-  const sessions = sessionSummaries(
-    locale,
-    (slug) => {
-      const path = SESSION_PHOTOS[slug];
-      return path ? photoIndex[path] : undefined;
-    },
-    liveServices,
-  );
+  // The Studio's titles, prices and covers; a service turned off is not
+  // listed, and the pitch goes when Portraits is off.
+  const sessions = sessionSummaries(locale, sessionPicturesFor(liveServices, photoIndex, SESSION_PHOTOS), liveServices);
   const live = liveServices.find((s) => s.slug === PITCH_SERVICE);
   const service = live && !live.off ? live : undefined;
 

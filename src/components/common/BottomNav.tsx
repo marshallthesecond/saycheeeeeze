@@ -127,7 +127,10 @@ function BottomNavItem({
       // min-w/min-h 44px keeps every target within Apple's HIG tap-size guidance
       // Narrow phones (under 380px) get slightly tighter tabs, so the pill and
       // the back-to-top button fit side by side even in Uzbek.
-      className={`flex flex-col items-center justify-center gap-1 rounded-xl min-w-16 min-h-11 px-2.5 py-1.5 max-[379px]:min-w-14 max-[379px]:px-1.5 transition
+      // 40px high (2026-12-20; was 46): an 18px icon, 3px, the word, 4px above
+      // and below. The bar is 54px with its padding and edge, was 60; as wide
+      // as before.
+      className={`flex flex-col items-center justify-center gap-[3px] rounded-xl min-w-16 min-h-10 px-2.5 py-1 max-[379px]:min-w-14 max-[379px]:px-1.5 transition
         ${active
           ? 'text-accent-warm bg-foreground/8'
           : 'text-muted-foreground hover:text-foreground active:bg-foreground/5'}`}
@@ -198,19 +201,19 @@ export default function BottomNav({ loading }: { loading?: boolean }) {
           {/* Home is the site root since 2026-11-10 — the three-column profile
               page — and About is its own page again, so both get a tab. */}
           <BottomNavItem
-            icon={<House className="w-5 h-5" />}
+            icon={<House className="w-[18px] h-[18px]" />}
             label={t("nav.home")}
             href={`/${locale}`}
             active={isHome}
           />
           <BottomNavItem
-            icon={<Camera className="w-5 h-5" />}
+            icon={<Camera className="w-[18px] h-[18px]" />}
             label={t("nav.book")}
             href={`/${locale}/book`}
             active={isBook}
           />
           <BottomNavItem
-            icon={<User className="w-5 h-5" />}
+            icon={<User className="w-[18px] h-[18px]" />}
             label={t("nav.about")}
             href={`/${locale}/about`}
             active={isAbout}
@@ -235,7 +238,7 @@ export default function BottomNav({ loading }: { loading?: boolean }) {
             tabIndex={showTop ? 0 : -1}
             className="sc-glass flex w-15 max-[379px]:w-11 shrink-0 items-center justify-center rounded-2xl text-foreground/80 transition hover:text-foreground active:scale-95"
           >
-            <ArrowUp className="w-5 h-5" />
+            <ArrowUp className="w-[18px] h-[18px]" />
           </button>
         </div>
       </div>

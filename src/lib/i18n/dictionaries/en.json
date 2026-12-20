@@ -67,8 +67,6 @@
     "showAllPhotos": "Show all photos",
     "errorTitle": "Couldn't load the photos",
     "errorBody": "Something went wrong reaching the photo library. It's usually temporary.",
-    "clientGalleries": "Client galleries",
-    "clientGalleriesHint": "Browse recent sessions",
     "privateGallery": "Private gallery",
     "privateGalleryHint": "Open yours with an access code",
     "photoCount": "{n} photos",
@@ -376,7 +374,12 @@
     "colName": "Name",
     "colDimensions": "Dimensions",
     "colSize": "Size",
-    "swipeHint": "Swipe to browse, swipe up to close"
+    "swipeHint": "Swipe to browse, swipe up to close",
+    "tools": "Gallery tools",
+    "askChange": "Ask for a change",
+    "hideSidebar": "Hide sidebar",
+    "showSidebar": "Show sidebar",
+    "selectedCount": "{n} selected"
   },
   "gate": {
     "eyebrow": "Private gallery",
@@ -566,6 +569,13 @@
       "addMore": "Add more",
       "done": "Done",
       "note": "This is a test version: nothing is uploaded, your photos stay on this device."
+    },
+    "find": {
+      "title": "Find your gallery",
+      "body": "Type your name, then the code I sent you.",
+      "search": "Your name or your gallery's name",
+      "none": "No listed gallery by that name. If I sent you a link, open that instead.",
+      "more": "{n} more. Keep typing to narrow it down."
     }
   },
   "aboutPage": {

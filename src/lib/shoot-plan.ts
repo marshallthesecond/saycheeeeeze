@@ -7,6 +7,7 @@
 // Only lengths the booking form can take (a package with an id) are offered.
 
 import type { AlbumPhoto } from "@/src/lib/albums";
+import type { SessionPicture } from "@/src/lib/session-summaries";
 import type { Locale } from "@/src/lib/i18n/config";
 import { formatSom } from "@/src/lib/packages";
 import { PROFILE } from "@/src/lib/profile";
@@ -46,6 +47,8 @@ export interface PlanSession {
   /** "250 000 so'm", the lowest price on offer. */
   fromPrice: string | null;
   photo?: AlbumPhoto;
+  /** CSS object-position, the Studio's focus point for the service's cover. */
+  photoPosition?: string;
   groups: PlanGroup[];
 }
 
@@ -70,7 +73,7 @@ function tier(pkg: ServicePackage, locale: Locale): PlanTier | null {
  */
 export function planSessions(
   locale: Locale,
-  photoFor: (slug: string) => AlbumPhoto | undefined,
+  photoFor: (slug: string) => SessionPicture | undefined,
   services: readonly ServiceData[],
 ): PlanSession[] {
   const out: PlanSession[] = [];
@@ -95,13 +98,14 @@ export function planSessions(
     const bookable = groups.filter((g) => g.tiers.length > 0);
     if (bookable.length === 0) continue;
     const entry = entryPackage(service);
+    const picture = photoFor(slug);
     out.push({
       slug,
       title: pickLocale(service.title, locale),
       tagline: pickLocale(service.tagline, locale),
       category: service.category,
       fromPrice: entry ? formatSom(entry.priceUzs, locale) : null,
-      photo: photoFor(slug),
+      ...(picture ? { photo: picture.photo, photoPosition: picture.position } : {}),
       groups: bookable,
     });
   }

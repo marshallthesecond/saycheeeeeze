@@ -33,14 +33,18 @@ function Thumb({
   thumbhash,
   alt,
   size = 56,
+  position,
 }: {
   src: string;
   ladder?: AlbumPhoto["ladder"];
   thumbhash?: string;
   alt: string;
   size?: number;
+  /** CSS object-position for the crop. */
+  position?: string;
 }) {
   const sizes = `${size}px`;
+  const place = position ? { objectPosition: position } : undefined;
   return (
     <span
       className="relative block shrink-0 overflow-hidden rounded-lg bg-foreground/6"
@@ -58,10 +62,11 @@ function Thumb({
             loading="lazy"
             decoding="async"
             className="absolute inset-0 h-full w-full object-cover"
+            style={place}
           />
         </picture>
       ) : (
-        <Image src={src} alt={alt} fill sizes={sizes} unoptimized className="object-cover" />
+        <Image src={src} alt={alt} fill sizes={sizes} unoptimized className="object-cover" style={place} />
       )}
     </span>
   );
@@ -147,7 +152,16 @@ export function SessionsList({
             href={`/${locale}/services/${s.slug}`}
             className="group flex items-center gap-3 py-2.5 transition hover:text-accent-warm"
           >
-            {s.photo && <Thumb src={s.photo.src} ladder={s.photo.ladder} thumbhash={s.photo.thumbhash} alt="" size={36} />}
+            {s.photo && (
+              <Thumb
+                src={s.photo.src}
+                ladder={s.photo.ladder}
+                thumbhash={s.photo.thumbhash}
+                alt=""
+                size={36}
+                position={s.photoPosition}
+              />
+            )}
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{sessionName(s)}</span>
               {s.fromPrice && (

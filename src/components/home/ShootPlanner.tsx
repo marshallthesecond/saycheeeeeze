@@ -90,6 +90,7 @@ export function SessionGrid({
                 ladder={s.photo?.ladder}
                 src={s.photo?.src}
                 thumbhash={s.photo?.thumbhash}
+                position={s.photoPosition}
                 alt=""
                 sizes="(min-width: 1280px) calc((100vw - 640px) / 4), (min-width: 1024px) 24vw, 48vw"
                 priority={i < 2}
@@ -252,6 +253,7 @@ export function PlanSummary({
             ladder={session.photo?.ladder}
             src={session.photo?.src}
             thumbhash={session.photo?.thumbhash}
+            position={session.photoPosition}
             alt=""
             sizes="44px"
             className="size-11 shrink-0 rounded-lg"

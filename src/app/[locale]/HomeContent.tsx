@@ -7,16 +7,21 @@
 //
 // From 1280px, three columns:
 //   left    the platform card and the Online Studio button (sticky)
-//   middle  "Back up your photos" (PhotoDrive), the headline, the session
+//   middle  "Find your gallery" (FindGallery), the headline, the session
 //           cards, the lengths of the chosen one, a row of albums
 //   right   the summary (total, next free days, the next step), then the
 //           private-gallery door (sticky)
-// A phone gets one column: Back up your photos, headline, sessions, lengths,
+// A phone gets one column: Find your gallery, headline, sessions, lengths,
 // summary, private gallery, albums, platform card.
 //
 // 2026-12-15: the steps ("Step 1 of 3" and its line, top left; a row of three
 // on a phone) are gone, at Marshall's request, and "Back up your photos" is
 // new above the headline: a design test, nothing is uploaded (PhotoDrive.tsx).
+//
+// 2026-12-20: "Back up your photos" is put aside for now and "Find your
+// gallery" takes its place. PhotoDrive.tsx and its words (home.drive.*) are
+// kept; to show it again, put <PhotoDrive className="mt-2" /> back where
+// <FindGallery> is (and its import).
 //
 // The session list that used to sit on the right (SessionsList) is gone from
 // here: the session cards are the same list, with prices.
@@ -28,7 +33,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import StickyHeader from "@/src/components/common/StickyHeader";
 import GalleryPickerSheet from "@/src/components/common/GalleryPickerSheet";
 import PlatformCard from "@/src/components/home/PlatformCard";
-import PhotoDrive from "@/src/components/home/PhotoDrive";
+import FindGallery from "@/src/components/home/FindGallery";
 import { PrivateGalleryCard } from "@/src/components/profile/RailCards";
 import {
   AlbumCards,
@@ -112,7 +117,7 @@ export default function HomeContent({
 
         <div className="flex min-w-0 flex-col gap-6 sm:gap-8 xl:col-start-2 xl:row-start-1">
           {/* 8px down, level with the side columns (they stick at 3.5rem). */}
-          <PhotoDrive className="mt-2" />
+          <FindGallery className="mt-2" galleries={galleries} onShowAll={() => setPrivateOpen(true)} />
 
           <header className="flex flex-col gap-2 pt-2 sm:pt-4">
             <p className="text-[13px] font-semibold text-accent-warm">{t("home.plan.kicker")}</p>
