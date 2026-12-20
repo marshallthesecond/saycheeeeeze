@@ -4,7 +4,7 @@
 // section is read from the address; everything around it renders on the
 // server.
 //
-// Galleries, Services and Uploads today. Bookings, Profile and Settings are
+// Galleries, Services, About me and Uploads today. Bookings and Settings are
 // added to ITEMS as each is built, and nothing else here changes.
 //
 // Two looks: a list with names in the sidebar, icons only in the phone's top
@@ -12,9 +12,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CloudUpload, Images, Tags, type LucideIcon } from "lucide-react";
+import { CloudUpload, Images, Tags, UserRound, type LucideIcon } from "lucide-react";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
-import { STUDIO_HOME, STUDIO_SERVICES, STUDIO_UPLOADS } from "@/src/lib/studio/config";
+import { STUDIO_ABOUT, STUDIO_HOME, STUDIO_SERVICES, STUDIO_UPLOADS } from "@/src/lib/studio/config";
 
 interface Item {
   href: string;
@@ -39,6 +39,12 @@ const ITEMS: Item[] = [
     matches: (p) => p === STUDIO_SERVICES || p.startsWith(`${STUDIO_SERVICES}/`),
   },
   {
+    href: STUDIO_ABOUT,
+    label: "nav.about",
+    Icon: UserRound,
+    matches: (p) => p === STUDIO_ABOUT,
+  },
+  {
     href: STUDIO_UPLOADS,
     label: "nav.uploads",
     Icon: CloudUpload,
@@ -53,7 +59,7 @@ export default function StudioNav({ className = "", compact = false }: { classNa
   if (compact) {
     return (
       <nav aria-label={t("brand")} className={className}>
-        <ul className="flex items-center gap-0.5">
+        <ul className="flex items-center gap-0.5 max-[400px]:gap-0">
           {ITEMS.map(({ href, label, Icon, matches }) => {
             const active = matches(pathname);
             return (
@@ -63,7 +69,9 @@ export default function StudioNav({ className = "", compact = false }: { classNa
                   aria-label={t(label)}
                   title={t(label)}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex size-9 items-center justify-center rounded-md transition ${
+                  // A step smaller under 400px: four sections, the languages
+                  // and Sign out share the bar with the name.
+                  className={`inline-flex size-9 items-center justify-center rounded-md transition max-[400px]:size-8 ${
                     active
                       ? "bg-foreground/8 text-foreground"
                       : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground"

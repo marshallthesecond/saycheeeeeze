@@ -27,6 +27,10 @@
 //
 // The portrait is plain: the viewfinder corner marks and focus square that
 // once framed it were removed on 2026-11-10 at Marshall's request.
+//
+// The portraits that take turns in it are chosen in the Studio since
+// 2026-12-20 (About me, Profile pictures), each cropped around the point
+// chosen there. With none chosen, the files in public/pfps (src/lib/pfps.ts).
 
 import Link from "next/link";
 import { Send } from "lucide-react";
@@ -35,16 +39,22 @@ import { useT } from "@/src/lib/i18n/LanguageProvider";
 import { pfps } from "@/src/lib/pfps";
 import { PROFILE } from "@/src/lib/profile";
 import { CARD_SHAPE } from "@/src/components/profile/RailCards";
-import ProfilePhotos from "@/src/components/common/ProfilePhotos";
+import ProfilePhotos, { type ProfileImage } from "@/src/components/common/ProfilePhotos";
 import BioTypewriter from "@/src/components/common/BioTypewriter";
 import SocialLinks from "@/src/components/common/SocialLinks";
+
+/** The pictures in the code, for when none are chosen in the Studio. */
+const BUILT_IN: ProfileImage[] = pfps.map((src) => ({ src }));
 
 export default function ProfilePanel({
   albumsCount,
   photosCount,
+  portraits = [],
 }: {
   albumsCount: number;
   photosCount: number;
+  /** Chosen in the Studio, in order. Empty: BUILT_IN. */
+  portraits?: ProfileImage[];
 }) {
   const { t, locale } = useT();
   const bio = useRef<HTMLDivElement>(null);
@@ -84,7 +94,7 @@ export default function ProfilePanel({
         }
       >
         <ProfilePhotos
-          images={pfps}
+          images={portraits.length > 0 ? portraits : BUILT_IN}
           interval={4000}
           alt={t("profile.portraitAlt")}
           progress={false}

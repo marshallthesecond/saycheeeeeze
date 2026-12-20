@@ -746,6 +746,48 @@ export type Database = {
           },
         ]
       }
+      profile_photos: {
+        Row: {
+          account_id: string
+          created_at: string
+          focus_x: number
+          focus_y: number
+          photo_id: string
+          position: number
+        }
+        Insert: {
+          account_id: string
+          created_at?: string
+          focus_x?: number
+          focus_y?: number
+          photo_id: string
+          position: number
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          focus_x?: number
+          focus_y?: number
+          photo_id?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_photos_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_photos_photo_id_fkey"
+            columns: ["photo_id"]
+            isOneToOne: false
+            referencedRelation: "photos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reserved_usernames: {
         Row: {
           username: string
@@ -1007,6 +1049,16 @@ export type Database = {
     Functions: {
       expire_stale_holds: { Args: never; Returns: number }
       my_account_ids: { Args: never; Returns: string[] }
+      profile_pictures: {
+        Args: never
+        Returns: {
+          account_id: string
+          focus_x: number
+          focus_y: number
+          photo: Json
+          position: number
+        }[]
+      }
       reset_stale_photo_claims: {
         Args: { older_than?: unknown }
         Returns: number
@@ -1148,6 +1200,10 @@ export type Database = {
       }
       studio_set_photos_hidden: {
         Args: { p_gallery_id: string; p_hidden: boolean; p_photo_ids: string[] }
+        Returns: number
+      }
+      studio_set_profile_photos: {
+        Args: { p_account: string; p_items: Json }
         Returns: number
       }
       studio_set_service_enabled: {

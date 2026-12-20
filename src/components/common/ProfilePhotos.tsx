@@ -3,9 +3,25 @@
 import Image from "next/image";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import PhotoFrame from "@/src/components/common/PhotoFrame";
+import { hasLadder, type LadderSources } from "@/src/lib/ladder";
+
+/**
+ * One portrait. A file in public/ is just `src`; a photo chosen in the Studio
+ * brings its ladder and ThumbHash (blurred first, the right size second) and
+ * the point the frame crops around.
+ */
+export type ProfileImage = {
+  /** A file in public/, or the original's URL. Also the image's key. */
+  src: string;
+  ladder?: LadderSources;
+  thumbhash?: string;
+  /** CSS object-position, e.g. "30% 25%". Centre when left out. */
+  position?: string;
+};
 
 type ProfilePhotosProps = {
-  images: string[];
+  images: ProfileImage[];
   alt?: string;
   interval?: number;
   className?: string;
@@ -69,17 +85,14 @@ export default function ProfilePhotos({
           className
         }
       >
-        {images.map((src, i) => (
-          <Image
-            key={src}
-            src={src}
+        {images.map((image, i) => (
+          <Portrait
+            key={image.src}
+            image={image}
             alt={i === index ? alt : ""}
-            fill
             sizes={sizes}
             priority={i === 0}
-            className={`object-cover transition-opacity duration-700 ease-out ${
-              i === index ? "opacity-100" : "opacity-0"
-            }`}
+            className={`transition-opacity duration-700 ease-out ${i === index ? "opacity-100" : "opacity-0"}`}
           />
         ))}
 
@@ -87,9 +100,9 @@ export default function ProfilePhotos({
 
         {progress && count > 1 && (
           <span className="pointer-events-none absolute inset-x-1.5 top-1.5 flex gap-1">
-            {images.map((src, i) => (
+            {images.map((image, i) => (
               <span
-                key={src}
+                key={image.src}
                 className={`h-0.5 flex-1 rounded-full transition-colors duration-300 ${
                   i === index ? "bg-white/90" : "bg-white/30"
                 }`}
@@ -112,8 +125,58 @@ export default function ProfilePhotos({
   );
 }
 
+/**
+ * One portrait filling its frame. Spans, not divs: the frame is a button, and
+ * a button holds phrasing content only.
+ */
+function Portrait({
+  image,
+  alt,
+  sizes,
+  priority,
+  className = "",
+}: {
+  image: ProfileImage;
+  alt: string;
+  sizes: string;
+  priority: boolean;
+  className?: string;
+}) {
+  // A Studio photo: its ladder, or (one not built yet) the original straight
+  // from storage, which next/image would refuse as a remote host.
+  if (hasLadder(image.ladder) || !image.src.startsWith("/")) {
+    return (
+      <span className={`absolute inset-0 block [&_img]:[-webkit-user-drag:none] ${className}`}>
+        <PhotoFrame
+          ladder={hasLadder(image.ladder) ? image.ladder : undefined}
+          src={image.src}
+          thumbhash={image.thumbhash}
+          alt={alt}
+          sizes={sizes}
+          priority={priority}
+          position={image.position}
+          accent="transparent"
+          className="h-full w-full"
+        />
+      </span>
+    );
+  }
+  return (
+    <Image
+      src={image.src}
+      alt={alt}
+      fill
+      sizes={sizes}
+      priority={priority}
+      draggable={false}
+      className={`object-cover ${className}`}
+      style={image.position ? { objectPosition: image.position } : undefined}
+    />
+  );
+}
+
 type ViewerProps = {
-  images: string[];
+  images: ProfileImage[];
   alt: string;
   startIndex: number;
   onIndexChange: (i: number) => void;
@@ -268,9 +331,9 @@ function PhotoViewer({
           onScroll={handleScroll}
           className="relative flex w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-p-0 scrollbar-none [&::-webkit-scrollbar]:hidden"
         >
-          {images.map((src, i) => (
+          {images.map((image, i) => (
             <div
-              key={src}
+              key={image.src}
               ref={(node) => {
                 slideRefs.current[i] = node;
               }}
@@ -283,14 +346,11 @@ function PhotoViewer({
                   shown ? "scale-100" : "scale-95"
                 }`}
               >
-                <Image
-                  src={src}
+                <Portrait
+                  image={image}
                   alt={`${alt} — photo ${i + 1} of ${count}`}
-                  fill
                   sizes="(min-width: 1024px) 336px, (min-width: 640px) 304px, 76vw"
                   priority={i === startIndex}
-                  className="object-cover"
-                  draggable={false}
                 />
 
                 {count > 1 && (
@@ -326,9 +386,9 @@ function PhotoViewer({
       {count > 1 && (
         <div className={`${FRAME_W} mt-5 flex shrink-0 items-center gap-3`}>
           <div className="flex flex-1 gap-1">
-            {images.map((src, i) => (
+            {images.map((image, i) => (
               <button
-                key={src}
+                key={image.src}
                 type="button"
                 onClick={() => scrollTo(i)}
                 aria-label={`Photo ${i + 1}`}

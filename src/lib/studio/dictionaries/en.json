@@ -3,6 +3,7 @@
   "nav": {
     "galleries": "Galleries",
     "services": "Services",
+    "about": "About me",
     "viewSite": "View site",
     "signOut": "Sign out",
     "language": "Language",
@@ -652,6 +653,67 @@
       "incomplete": "Finish the marked fields first.",
       "coverNotPublic": "The cover isn't in a published album. Choose another, or publish its album.",
       "notSetUp": "This needs a database update: run supabase/migrations/20261120120000_service_content.sql."
+    }
+  },
+  "about": {
+    "title": "About me",
+    "blurb": "What your About page shows. For now, your profile pictures.",
+    "notSetUp": "This page needs the database update supabase/migrations/20261221120000_profile_photos.sql. Run it in Supabase, then reload this page.",
+    "pictures": {
+      "title": "Profile pictures",
+      "blurb": "They take turns at the top of your About page, one every 4 seconds, in this order.",
+      "builtIn": "Your About page shows the {n} pictures built into the site until you add your own here.",
+      "builtInLabel": "The built-in pictures",
+      "number": "Picture {n}",
+      "add": "Add pictures",
+      "count": "{n} of {max}",
+      "full": "{max} of {max}, that's the most",
+      "focus": "Focus point of picture {n}",
+      "focusHint": "Tap where your face is. Both crops keep that point in view.",
+      "phone": "Phone",
+      "computer": "Computer",
+      "earlier": "Move earlier",
+      "later": "Move later",
+      "remove": "Remove",
+      "unsaved": "Unsaved changes",
+      "discard": "Discard changes",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved. Your About page shows them now.",
+      "savedEmpty": "Saved. Your About page shows the built-in pictures again."
+    },
+    "pick": {
+      "title": "Add pictures",
+      "hint": "Photos in your albums, published or not. Choose one or more.",
+      "loading": "Loading photos…",
+      "none": "No photos in your albums yet. Upload some below.",
+      "notOnSite": "Not on the site",
+      "added": "added",
+      "room": "{n} more can be added",
+      "cancel": "Cancel",
+      "addN": "Add {n}",
+      "close": "Close"
+    },
+    "upload": {
+      "title": "Upload new pictures",
+      "blurb": "They go into your About me album, which isn't on the site. Then add them to your profile pictures above.",
+      "setUp": "Set up uploads",
+      "setUpHint": "Makes an album called About me for them. It stays unpublished.",
+      "albumTitle": "About me",
+      "published": "The About me album is published, so these photos are on your Portfolio too. Unpublish it in the album to keep them only here.",
+      "inAlbum": "In your About me album",
+      "add": "Add",
+      "inUse": "Added",
+      "openAlbum": "Open the About me album"
+    },
+    "errors": {
+      "failed": "Something went wrong. Try again.",
+      "invalid": "Something in the list isn't right. Reload the page and try again.",
+      "tooMany": "At most {max} pictures.",
+      "photoGone": "One of these photos is no longer in your albums. Reload the page and try again.",
+      "notSetUp": "The database update for this page isn't run yet.",
+      "slugTaken": "Another gallery already uses the address about-me. Rename it, then try again.",
+      "folderTaken": "Another album already uses the folder for it. Rename that album's address, then try again."
     }
   }
 }

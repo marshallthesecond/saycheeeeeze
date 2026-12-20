@@ -3,6 +3,7 @@
   "nav": {
     "galleries": "Galereyalar",
     "services": "Xizmatlar",
+    "about": "Men haqimda",
     "viewSite": "Saytni ochish",
     "signOut": "Chiqish",
     "language": "Til",
@@ -652,6 +653,67 @@
       "incomplete": "Avval belgilangan maydonlarni to'ldiring.",
       "coverNotPublic": "Muqova chop etilgan albomda emas. Boshqasini tanlang yoki uning albomini chop eting.",
       "notSetUp": "Bazani yangilash kerak: supabase/migrations/20261120120000_service_content.sql ni ishga tushiring."
+    }
+  },
+  "about": {
+    "title": "Men haqimda",
+    "blurb": "\"Men haqimda\" sahifangizda nima ko'rinadi. Hozircha profil rasmlari.",
+    "notSetUp": "Bu sahifaga ma'lumotlar bazasi yangilanishi kerak: supabase/migrations/20261221120000_profile_photos.sql. Uni Supabase'da ishga tushiring va sahifani yangilang.",
+    "pictures": {
+      "title": "Profil rasmlari",
+      "blurb": "Ular \"Men haqimda\" sahifasining tepasida har 4 soniyada, shu tartibda almashadi.",
+      "builtIn": "O'zingiznikini qo'shmaguningizcha \"Men haqimda\" sahifasida saytga o'rnatilgan {n} ta rasm ko'rinadi.",
+      "builtInLabel": "O'rnatilgan rasmlar",
+      "number": "{n}-rasm",
+      "add": "Rasm qo'shish",
+      "count": "{n} / {max}",
+      "full": "{max} / {max}, bu eng ko'pi",
+      "focus": "{n}-rasmning fokus nuqtasi",
+      "focusHint": "Yuzingiz turgan joyga bosing. Ikkala kesim ham shu nuqtani ko'rsatib turadi.",
+      "phone": "Telefon",
+      "computer": "Kompyuter",
+      "earlier": "Oldinga",
+      "later": "Keyinga",
+      "remove": "Olib tashlash",
+      "unsaved": "O'zgarishlar saqlanmagan",
+      "discard": "O'zgarishlarni bekor qilish",
+      "save": "Saqlash",
+      "saving": "Saqlanmoqda…",
+      "saved": "Saqlandi. \"Men haqimda\" sahifasida endi shular ko'rinadi.",
+      "savedEmpty": "Saqlandi. \"Men haqimda\" sahifasida yana o'rnatilgan rasmlar ko'rinadi."
+    },
+    "pick": {
+      "title": "Rasm qo'shish",
+      "hint": "Albomlaringizdagi suratlar, e'lon qilingan yoki qilinmagan. Bir yoki bir nechtasini tanlang.",
+      "loading": "Suratlar yuklanmoqda…",
+      "none": "Albomlarda hali surat yo'q. Quyida yuklang.",
+      "notOnSite": "Saytda emas",
+      "added": "qo'shilgan",
+      "room": "Yana {n} ta qo'shish mumkin",
+      "cancel": "Bekor qilish",
+      "addN": "{n} ta qo'shish",
+      "close": "Yopish"
+    },
+    "upload": {
+      "title": "Yangi rasmlarni yuklash",
+      "blurb": "Ular saytda bo'lmagan \"Men haqimda\" albomiga tushadi. Keyin ularni yuqoridagi profil rasmlariga qo'shing.",
+      "setUp": "Yuklashni sozlash",
+      "setUpHint": "Ular uchun \"Men haqimda\" albomini yaratadi. U e'lon qilinmagan holda qoladi.",
+      "albumTitle": "Men haqimda",
+      "published": "\"Men haqimda\" albomi e'lon qilingan, shuning uchun bu suratlar portfoliongizda ham bor. Faqat shu yerda qolishi uchun albomni e'londan olib qo'ying.",
+      "inAlbum": "\"Men haqimda\" albomida",
+      "add": "Qo'shish",
+      "inUse": "Qo'shilgan",
+      "openAlbum": "\"Men haqimda\" albomini ochish"
+    },
+    "errors": {
+      "failed": "Nimadir xato ketdi. Qaytadan urinib ko'ring.",
+      "invalid": "Ro'yxatda nimadir noto'g'ri. Sahifani yangilab, qaytadan urinib ko'ring.",
+      "tooMany": "Ko'pi bilan {max} ta rasm.",
+      "photoGone": "Bu suratlardan biri endi albomlaringizda yo'q. Sahifani yangilab, qaytadan urinib ko'ring.",
+      "notSetUp": "Bu sahifa uchun ma'lumotlar bazasi yangilanishi hali ishga tushirilmagan.",
+      "slugTaken": "about-me manzili boshqa galereyada band. Uni qayta nomlang va qaytadan urinib ko'ring.",
+      "folderTaken": "Uning papkasini boshqa albom egallagan. O'sha albom manzilini qayta nomlang va qaytadan urinib ko'ring."
     }
   }
 }

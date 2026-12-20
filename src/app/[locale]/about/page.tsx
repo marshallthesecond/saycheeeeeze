@@ -14,7 +14,15 @@
 import type { Metadata, Viewport } from "next";
 import { isLocale, type Locale } from "@/src/lib/i18n/config";
 import { pageMetadata } from "@/src/lib/seo";
-import { getAlbumPhotos, getAllAlbums, getPhotosByPaths, getPlacements, getPortfolioPhotos, type AlbumData } from "@/src/lib/albums";
+import {
+  getAlbumPhotos,
+  getAllAlbums,
+  getPhotosByPaths,
+  getPlacements,
+  getPortfolioPhotos,
+  getProfilePictures,
+  type AlbumData,
+} from "@/src/lib/albums";
 import { bunnyUrl } from "@/src/lib/bunny-url";
 import { BEST_PICKS_PLACE, servicePlace } from "@/src/lib/placements";
 import { getGalleryIndex } from "@/src/lib/client-galleries";
@@ -89,7 +97,7 @@ export default async function AboutPage({
   // derivative URLs in the first render payload.
   // The services first, so their covers are resolved with the rest.
   const services = getLiveServices();
-  const [albums, portfolio, photoIndex, liveServices, galleries, placements] = await Promise.all([
+  const [albums, portfolio, photoIndex, liveServices, galleries, placements, profilePictures] = await Promise.all([
     getAllAlbums(),
     getPortfolioPhotos(),
     services.then((live) =>
@@ -98,6 +106,7 @@ export default async function AboutPage({
     services,
     getGalleryIndex(),
     getPlacements(),
+    getProfilePictures(),
   ]);
 
   // The Studio's titles, prices and covers; a service turned off is not
@@ -201,6 +210,12 @@ export default async function AboutPage({
       extraPicks={extraPicks}
       shelf={shelf}
       pitch={pitch}
+      portraits={profilePictures.map(({ photo, position }) => ({
+        src: photo.src,
+        ladder: photo.ladder,
+        thumbhash: photo.thumbhash,
+        position,
+      }))}
     />
   );
 }

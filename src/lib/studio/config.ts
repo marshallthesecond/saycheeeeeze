@@ -8,6 +8,13 @@ export const STUDIO_LOGIN = "/studio/login";
 export const STUDIO_NEW_GALLERY = "/studio/new";
 export const STUDIO_UPLOADS = "/studio/uploads";
 export const STUDIO_SERVICES = "/studio/services";
+export const STUDIO_ABOUT = "/studio/about";
+
+/** Most profile pictures the About page takes turns showing (the database refuses more). */
+export const PROFILE_PICTURES_MAX = 12;
+
+/** The album new profile pictures are uploaded into: made by the About me page, not published. */
+export const ABOUT_ALBUM_SLUG = "about-me";
 
 /** A service's editor in the Services tab. */
 export function studioServicePath(slug: string): string {
