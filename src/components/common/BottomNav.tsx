@@ -3,7 +3,7 @@
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
-import { ArrowUp, Briefcase, Camera, House, User } from 'lucide-react';
+import { ArrowUp, Camera, House, User } from 'lucide-react';
 import NavPerimeterGlow from "@/src/components/common/NavPerimeterGlow";
 import { useNavLoading } from "@/src/lib/nav-loading";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
@@ -127,7 +127,10 @@ function BottomNavItem({
       // min-w/min-h 44px keeps every target within Apple's HIG tap-size guidance
       // Narrow phones (under 380px) get slightly tighter tabs, so the pill and
       // the back-to-top button fit side by side even in Uzbek.
-      className={`flex flex-col items-center justify-center gap-1 rounded-xl min-w-16 min-h-11 px-2.5 py-1.5 max-[379px]:min-w-14 max-[379px]:px-1.5 transition
+      // 40px high (2026-12-20; was 46): an 18px icon, 3px, the word, 4px above
+      // and below. The bar is 54px with its padding and edge, was 60; as wide
+      // as before.
+      className={`flex flex-col items-center justify-center gap-[3px] rounded-xl min-w-16 min-h-10 px-2.5 py-1 max-[379px]:min-w-14 max-[379px]:px-1.5 transition
         ${active
           ? 'text-accent-warm bg-foreground/8'
           : 'text-muted-foreground hover:text-foreground active:bg-foreground/5'}`}
@@ -147,12 +150,13 @@ export default function BottomNav({ loading }: { loading?: boolean }) {
   const pathname = usePathname();
   const { t, locale } = useT();
 
-  // Routes are locale-prefixed (/en/about, /ru/portfolio), so strip the locale
+  // Routes are locale-prefixed (/en/about, /ru/book), so strip the locale
   // segment before matching — otherwise nothing ever highlights.
   const rest = '/' + pathname.split('/').filter(Boolean).slice(1).join('/');
   const isHome      = rest === '/';
-  const isAbout     = rest === '/about';
-  const isPortfolio = rest.startsWith('/portfolio') || rest.startsWith('/albums');
+  // The galleries and the portfolio are on About since 2026-11-22, so an
+  // album is under About too.
+  const isAbout     = rest === '/about' || rest.startsWith('/albums');
   const isBook      = rest.startsWith('/book');
 
   // The landing page opens on a full-screen 3D scene with its own header, and a
@@ -176,7 +180,7 @@ export default function BottomNav({ loading }: { loading?: boolean }) {
         <div
           aria-hidden={!shown}
           // `invisible` alongside the fade, not instead of it: opacity 0 plus
-          // pointer-events: none still leaves four links in the tab order, so a
+          // pointer-events: none still leaves three links in the tab order, so a
           // keyboard reader landing on the homepage tabbed straight into a nav
           // nobody can see. visibility transitions discretely — it holds
           // `visible` for the whole fade-out and only flips at the end — so
@@ -197,25 +201,19 @@ export default function BottomNav({ loading }: { loading?: boolean }) {
           {/* Home is the site root since 2026-11-10 — the three-column profile
               page — and About is its own page again, so both get a tab. */}
           <BottomNavItem
-            icon={<House className="w-5 h-5" />}
+            icon={<House className="w-[18px] h-[18px]" />}
             label={t("nav.home")}
             href={`/${locale}`}
             active={isHome}
           />
           <BottomNavItem
-            icon={<Briefcase className="w-5 h-5" />}
-            label={t("nav.portfolio")}
-            href={`/${locale}/portfolio`}
-            active={isPortfolio}
-          />
-          <BottomNavItem
-            icon={<Camera className="w-5 h-5" />}
+            icon={<Camera className="w-[18px] h-[18px]" />}
             label={t("nav.book")}
             href={`/${locale}/book`}
             active={isBook}
           />
           <BottomNavItem
-            icon={<User className="w-5 h-5" />}
+            icon={<User className="w-[18px] h-[18px]" />}
             label={t("nav.about")}
             href={`/${locale}/about`}
             active={isAbout}
@@ -240,7 +238,7 @@ export default function BottomNav({ loading }: { loading?: boolean }) {
             tabIndex={showTop ? 0 : -1}
             className="sc-glass flex w-15 max-[379px]:w-11 shrink-0 items-center justify-center rounded-2xl text-foreground/80 transition hover:text-foreground active:scale-95"
           >
-            <ArrowUp className="w-5 h-5" />
+            <ArrowUp className="w-[18px] h-[18px]" />
           </button>
         </div>
       </div>

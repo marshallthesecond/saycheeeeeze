@@ -636,12 +636,15 @@ function BookingInner({ packages, taken, blackouts, eventSlots, availability, ov
   // The ref is not optional. React runs every effect after the first render
   // too, and without it a `?package=grad-ceremony-2h` link would arrive with
   // its tier chosen and have it wiped before the client saw it.
-  const serviceSettled = useRef(false);
+  //
+  // It holds the service the answers below belong to, not a "first run done"
+  // flag (2026-12-08): in development React runs a new effect twice, and the
+  // flag read the second run as a change of service, so `npm run dev` opened
+  // every `?package=` link (Home's Next, About's tiers) with the tier unpicked.
+  const answersFor = useRef(state.serviceId);
   useEffect(() => {
-    if (!serviceSettled.current) {
-      serviceSettled.current = true;
-      return;
-    }
+    if (answersFor.current === state.serviceId) return;
+    answersFor.current = state.serviceId;
     setState((prev) => ({
       ...prev,
       packageId: null,
@@ -787,7 +790,7 @@ function BookingInner({ packages, taken, blackouts, eventSlots, availability, ov
         onReset={() => {
           setDone(null);
           setOpenStep(1);
-          serviceSettled.current = false;
+          answersFor.current = null;
           setState({
             serviceId: null, packageId: null, peopleCount: null, serviceSlug: null,
             selectedISO: null, month: firstOpenMonth.getMonth(), year: firstOpenMonth.getFullYear(),

@@ -82,7 +82,10 @@ export type WorksCategory =
 
 /**
  * A photograph for each session type in the "Sessions" lists on Home and
- * About, keyed by service slug. A slug with no entry shows no thumbnail.
+ * About, keyed by service slug. Since 2026-12-20 only a stand-in: the cover
+ * chosen for the service in the Studio is the picture (sessionPicturesFor in
+ * session-summaries.ts), and this one shows only when that cover is not a
+ * photo the site knows. A slug with neither shows no thumbnail.
  *
  * (Until 2026-11-10 these were the "Open to" cards, with a title and a line
  * each. The lists now take their titles and prices from services.ts, so only
@@ -96,10 +99,5 @@ export const SESSION_PHOTOS: Record<string, string> = {
   "brand-product": "Random/espressomachine.jpg",
 };
 
-/** What the Home page resolves: best picks and session thumbnails. */
-export const HOME_PHOTO_PATHS: string[] = Array.from(
-  new Set([...BEST_PICKS.map((p) => p.path), ...Object.values(SESSION_PHOTOS)]),
-);
-
-/** What the About page resolves: session thumbnails. */
-export const ABOUT_PHOTO_PATHS: string[] = Array.from(new Set(Object.values(SESSION_PHOTOS)));
+/** What the About page resolves besides the session pictures: Best picks. */
+export const ABOUT_PHOTO_PATHS: string[] = Array.from(new Set(BEST_PICKS.map((p) => p.path)));

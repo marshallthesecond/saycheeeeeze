@@ -41,6 +41,8 @@ interface PhotoFrameProps {
   imgClassName?: string;
   /** Above the fold: skip lazy loading and hint the decoder. */
   priority?: boolean;
+  /** CSS object-position for the crop, e.g. a focus point chosen in the Studio. */
+  position?: string;
 }
 
 export default function PhotoFrame({
@@ -53,6 +55,7 @@ export default function PhotoFrame({
   className = "",
   imgClassName = "absolute inset-0 h-full w-full object-cover",
   priority = false,
+  position,
 }: PhotoFrameProps) {
   const [failed, setFailed] = useState(false);
   const ladderOk = hasLadder(ladder);
@@ -85,6 +88,7 @@ export default function PhotoFrame({
             fetchPriority={priority ? "high" : "auto"}
             onError={() => setFailed(true)}
             className={imgClassName}
+            style={position ? { objectPosition: position } : undefined}
           />
         </picture>
       )}

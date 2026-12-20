@@ -12,8 +12,19 @@ import type { AlbumData, AlbumPhoto } from "@/src/lib/albums";
 import type { SessionSummary } from "@/src/lib/session-summaries";
 import { blurStyle, fallbackSrc, hasLadder, srcSet } from "@/src/lib/ladder";
 
-export const CARD = "rounded-2xl bg-card p-4";
+/**
+ * A card's shape. On a phone (2026-11-22) it is wider, 8px from the screen's
+ * edges, and less round; from 640px as before.
+ */
+export const CARD_SHAPE = "-mx-2 rounded-lg sm:mx-0 sm:rounded-2xl";
+export const CARD = `${CARD_SHAPE} bg-card p-4`;
 export const CARD_TITLE = "text-lg font-bold tracking-tight";
+/**
+ * About's section titles on a phone (2026-12-18): Best picks, Galleries, Book
+ * a session and Portfolio, bigger and the same size, the last two above their
+ * card instead of in it. Each adds its own size from 768px, as before.
+ */
+export const PHONE_SECTION_TITLE = "text-[26px]/tight font-bold tracking-tight";
 
 /** A small square thumbnail from the ladder when there is one. */
 function Thumb({
@@ -22,14 +33,18 @@ function Thumb({
   thumbhash,
   alt,
   size = 56,
+  position,
 }: {
   src: string;
   ladder?: AlbumPhoto["ladder"];
   thumbhash?: string;
   alt: string;
   size?: number;
+  /** CSS object-position for the crop. */
+  position?: string;
 }) {
   const sizes = `${size}px`;
+  const place = position ? { objectPosition: position } : undefined;
   return (
     <span
       className="relative block shrink-0 overflow-hidden rounded-lg bg-foreground/6"
@@ -47,10 +62,11 @@ function Thumb({
             loading="lazy"
             decoding="async"
             className="absolute inset-0 h-full w-full object-cover"
+            style={place}
           />
         </picture>
       ) : (
-        <Image src={src} alt={alt} fill sizes={sizes} unoptimized className="object-cover" />
+        <Image src={src} alt={alt} fill sizes={sizes} unoptimized className="object-cover" style={place} />
       )}
     </span>
   );
@@ -82,7 +98,7 @@ export function GalleriesCard({ albums, limit = 4 }: { albums: AlbumData[]; limi
       </ul>
       {albums.length > limit && (
         <Link
-          href={`/${locale}/portfolio`}
+          href={`/${locale}/about#portfolio`}
           className="text-[13px] font-semibold text-accent-warm hover:underline underline-offset-2"
         >
           {t("home.allAlbums", { n: albums.length })} →
@@ -136,7 +152,16 @@ export function SessionsList({
             href={`/${locale}/services/${s.slug}`}
             className="group flex items-center gap-3 py-2.5 transition hover:text-accent-warm"
           >
-            {s.photo && <Thumb src={s.photo.src} ladder={s.photo.ladder} thumbhash={s.photo.thumbhash} alt="" size={36} />}
+            {s.photo && (
+              <Thumb
+                src={s.photo.src}
+                ladder={s.photo.ladder}
+                thumbhash={s.photo.thumbhash}
+                alt=""
+                size={36}
+                position={s.photoPosition}
+              />
+            )}
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{sessionName(s)}</span>
               {s.fromPrice && (

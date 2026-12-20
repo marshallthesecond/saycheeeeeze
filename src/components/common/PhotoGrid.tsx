@@ -302,12 +302,27 @@ export default function PhotoGrid({
     </picture>
   );
 
-  /** The line under a photograph: its marks on the left, its file name on the right. */
-  const caption = (photo: Photo) => {
+  /**
+   * The line under a photograph: its marks on the left, its file name on the
+   * right.
+   *
+   * `stacked`: the square grid's, which is three across on a phone since
+   * 2026-12-20. A third of a phone holds the three marks or the name, not
+   * both, so there the name goes under the marks; from 640px it is one line
+   * again. Only the grid: the mosaic counts on the caption's fixed height to
+   * lay its columns out.
+   */
+  const caption = (photo: Photo, stacked = false) => {
     const name = photoName(photo);
     const marks = Boolean(onMark && photo.id && tx);
+    const stack = stacked && marks;
     return (
-      <div className="flex min-w-0 items-center gap-1.5 px-0.5" style={{ height: CAPTION_PX }}>
+      <div
+        className={`flex min-w-0 items-center gap-1.5 px-0.5 ${
+          stack ? "max-sm:flex-col max-sm:items-stretch max-sm:gap-0 max-sm:pb-1 sm:h-8" : ""
+        }`}
+        style={stack ? undefined : { height: CAPTION_PX }}
+      >
         {onMark && photo.id && tx && (
           <MarkButtons
             variant="inline"
@@ -319,7 +334,9 @@ export default function PhotoGrid({
         )}
         <span
           title={name}
-          className={`min-w-0 flex-1 truncate text-[11px] text-muted-foreground ${marks ? "text-right" : ""}`}
+          className={`min-w-0 flex-1 truncate text-[11px] text-muted-foreground ${marks ? "text-right" : ""} ${
+            stack ? "max-sm:px-0.5 max-sm:text-left" : ""
+          }`}
         >
           {name}
         </span>
@@ -438,10 +455,15 @@ export default function PhotoGrid({
 
   // ---------------------------------------------------------------- grid
   if (layout === "grid") {
+    // The squares' own widths: a third of the screen below 1024px (three
+    // across from a phone up), then a quarter, then a fifth. GRID_SIZES is the
+    // mosaic's, which is two across on a phone.
+    const squareSizes = "(max-width: 1023px) 33vw, (max-width: 1279px) 25vw, 20vw";
     return (
       <div
         ref={containerRef}
-        className="grid grid-cols-2 gap-x-3 gap-y-1.5 px-3 sm:grid-cols-3 sm:gap-x-4 sm:px-6 lg:grid-cols-4 xl:grid-cols-5"
+        // Three across on a phone too (2026-12-20; it was two).
+        className="grid grid-cols-3 gap-x-3 gap-y-1.5 px-3 sm:gap-x-4 sm:px-6 lg:grid-cols-4 xl:grid-cols-5"
       >
         {photos.map((photo, index) => {
           const isSelected = selected?.has(photo.src) ?? false;
@@ -456,7 +478,7 @@ export default function PhotoGrid({
               >
                 {picture(
                   photo,
-                  GRID_SIZES,
+                  squareSizes,
                   `absolute inset-0 h-full w-full object-cover transition-[filter,transform,opacity] duration-200 ${
                     isSelected ? "scale-[0.94] opacity-80" : ""
                   } ${interactive ? "group-hover:brightness-90 group-active:brightness-75" : ""}`,
@@ -464,7 +486,7 @@ export default function PhotoGrid({
                 )}
                 {selectable && tick(photo, isSelected, "left-1.5 top-1.5 h-6 w-6")}
               </div>
-              {caption(photo)}
+              {caption(photo, true)}
             </div>
           );
         })}

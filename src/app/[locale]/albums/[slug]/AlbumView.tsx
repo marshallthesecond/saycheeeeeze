@@ -26,6 +26,7 @@ import GalleryRequestSheet from "@/src/components/common/GalleryRequestSheet";
 import DownloadSheet, { type DownloadChoice } from "@/src/components/common/DownloadSheet";
 import StickyHeader from "@/src/components/common/StickyHeader";
 import PhotoFrame from "@/src/components/common/PhotoFrame";
+import GallerySidebar, { type SidebarLayout } from "./GallerySidebar";
 import type { AlbumData } from "@/src/lib/albums";
 import { groupBySet, setIndexFromParam, setParam, type GallerySet } from "@/src/lib/gallery-sets";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
@@ -132,6 +133,36 @@ function subscribeSet(notify: () => void): () => void {
     setListeners.delete(notify);
     window.removeEventListener("popstate", notify);
   };
+}
+
+// THE SIDEBAR on a computer (GallerySidebar): open or folded, this browser's
+// choice, kept like the layout. Open until folded; the server renders it open.
+const SIDEBAR_KEY = "sc:gallery-sidebar";
+const sidebarListeners = new Set<() => void>();
+let sidebarInMemory: boolean | null = null;
+
+function readSidebarOpen(): boolean {
+  if (sidebarInMemory !== null) return sidebarInMemory;
+  try {
+    return window.localStorage.getItem(SIDEBAR_KEY) !== "folded";
+  } catch {
+    return true;
+  }
+}
+
+function writeSidebarOpen(open: boolean): void {
+  sidebarInMemory = open;
+  try {
+    window.localStorage.setItem(SIDEBAR_KEY, open ? "open" : "folded");
+  } catch {
+    // Kept in memory for this visit instead.
+  }
+  sidebarListeners.forEach((notify) => notify());
+}
+
+function subscribeSidebar(notify: () => void): () => void {
+  sidebarListeners.add(notify);
+  return () => sidebarListeners.delete(notify);
 }
 
 /** For a value that never changes after hydration. */
@@ -252,6 +283,7 @@ export default function AlbumView({
   const [toast, setToast] = useState<string | null>(null);
   const [markFilter, setMarkFilter] = useState<MarkFilter>("all");
   const layout = useSyncExternalStore(subscribeLayout, readLayout, (): GridLayout => "masonry");
+  const sidebarOpen = useSyncExternalStore(subscribeSidebar, readSidebarOpen, () => true);
   const slideshowTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Sets: the tabs, and the photos of the one that is open. No sets: one list.
@@ -262,6 +294,11 @@ export default function AlbumView({
   const setPhotos = useMemo(
     () => (activeSet ? grouped.photosOf(activeSet.id) : album.photos),
     [activeSet, grouped, album.photos],
+  );
+  /** Photos in each set, for the sidebar's list. */
+  const setCounts = useMemo(
+    () => grouped.sets.map((s) => grouped.photosOf(s.id).length),
+    [grouped],
   );
 
   /**
@@ -578,6 +615,11 @@ export default function AlbumView({
 
   const LayoutIcon = LAYOUT_ICONS[layout];
   const layoutName = tx(...LAYOUT_NAMES[layout]);
+  const sidebarLayouts: SidebarLayout[] = LAYOUTS.map((value) => ({
+    value,
+    name: tx(...LAYOUT_NAMES[value]),
+    Icon: LAYOUT_ICONS[value],
+  }));
 
   const zipLabel = zip
     ? zip.phase === "packing"
@@ -594,7 +636,7 @@ export default function AlbumView({
       <StickyHeader
         title={album.title}
         fadeOver={260}
-        backHref={`/${locale}/portfolio`}
+        backHref={`/${locale}/about`}
       />
 
       {/* Header, after the service pages' photo hero: the cover as a faded
@@ -683,8 +725,9 @@ export default function AlbumView({
       )}
 
       {/* Actions: one small glass bar, in the manner of the BottomNav. Icons
-          only on a phone; the words come back from 640px. */}
-      <div className="flex items-center justify-end gap-3 px-4 pb-4 pt-1 sm:px-8">
+          only on a phone; the words come back from 640px. From 1024px the
+          sidebar holds all of it, the sets too (2026-12-20). */}
+      <div className="flex items-center justify-end gap-3 px-4 pb-4 pt-1 sm:px-8 lg:hidden">
         {/* The sets, on a gallery divided into sets: tabs on the left of the
             same row, plain words rather than buttons. When they do not fit
             they become one button with the open set's name. */}
@@ -784,52 +827,89 @@ export default function AlbumView({
         </div>
       )}
 
-      {/* Photo grid */}
-      <div
-        className="pb-4 pt-3"
-        id="gallery-photos"
-        {...(activeSet ? { role: "tabpanel", "aria-label": activeSet.label } : {})}
-      >
-        <PhotoGrid
-          photos={visiblePhotos}
-          onPhotoClick={openLightbox}
-          // A line under each photograph: the file name, and in a client
-          // gallery the marks to its left. A little more air between columns
-          // so two names never run into each other. (Public albums show the
-          // names too since 2026-11-16, Marshall's call.)
-          gap={6}
-          captions
-          layout={layout}
-          selectable
-          selectionMode={selectionMode}
-          selected={selected}
-          onToggleSelect={toggleSelect}
-          onLongPress={enterSelection}
-          onMark={onMark ? handleMark : undefined}
-          markBusy={markBusy}
+      {/* The photographs, and from 1024px the sidebar on their right, from
+          the same line down. */}
+      <div className="lg:flex lg:items-start lg:gap-4 lg:pr-6">
+        <div className="min-w-0 lg:flex-1">
+          {/* Photo grid */}
+          <div
+            className="pb-4 pt-3"
+            id="gallery-photos"
+            {...(activeSet ? { role: "tabpanel", "aria-label": activeSet.label } : {})}
+          >
+            <PhotoGrid
+              photos={visiblePhotos}
+              onPhotoClick={openLightbox}
+              // A line under each photograph: the file name, and in a client
+              // gallery the marks to its left. A little more air between columns
+              // so two names never run into each other. (Public albums show the
+              // names too since 2026-11-16, Marshall's call.)
+              gap={6}
+              captions
+              layout={layout}
+              selectable
+              selectionMode={selectionMode}
+              selected={selected}
+              onToggleSelect={toggleSelect}
+              onLongPress={enterSelection}
+              onMark={onMark ? handleMark : undefined}
+              markBusy={markBusy}
+              tx={tx}
+            />
+          </div>
+
+          {/* A filter that matches nothing has to say so, or it reads as a gallery
+              that lost its photographs. */}
+          {onMark && filteredPhotos.length === 0 && (
+            <p className="px-6 py-16 text-center text-sm text-muted-foreground">
+              {tx("gallery.filterEmpty", "Nothing marked this way yet.")}
+            </p>
+          )}
+
+          {/* Load more */}
+          {hasMore && (
+            <div className="flex justify-center py-10">
+              <button
+                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                className="rounded-full border border-foreground/20 px-8 py-3 text-xs font-semibold uppercase tracking-widest text-foreground transition hover:border-foreground/50"
+              >
+                {tx("gallery.loadMore", "Load more")}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <GallerySidebar
           tx={tx}
+          title={album.title}
+          countLine={`${album.photos.length} ${tx("gallery.photos", "photos")}`}
+          open={sidebarOpen}
+          onToggle={() => writeSidebarOpen(!sidebarOpen)}
+          onShare={shareGallery}
+          downloadEnabled={downloadEnabled}
+          downloadLabel={zipLabel ?? tx("gallery.downloadAll", "Download all")}
+          downloadBusy={!!zip || !!batch}
+          onDownloadAll={downloadAll}
+          selectionMode={selectionMode}
+          onToggleSelection={() => setSelectionMode((v) => !v)}
+          onSlideshow={startSlideshow}
+          layouts={sidebarLayouts}
+          layout={layout}
+          onLayout={writeLayout}
+          sets={grouped.sets}
+          setCounts={setCounts}
+          activeSet={setIndex}
+          onChooseSet={chooseSet}
+          selectedCount={selected.size}
+          allSelected={selected.size === visiblePhotos.length}
+          onShareSelected={shareSelected}
+          onDownloadSelected={downloadSelected}
+          onAskSelected={() => setRequestOpen(true)}
+          onSelectAll={selectAllVisible}
+          onClearSelection={clearSelection}
+          onAsk={() => setRequestOpen(true)}
         />
       </div>
-
-      {/* A filter that matches nothing has to say so, or it reads as a gallery
-          that lost its photographs. */}
-      {onMark && filteredPhotos.length === 0 && (
-        <p className="px-6 py-16 text-center text-sm text-muted-foreground">
-          {tx("gallery.filterEmpty", "Nothing marked this way yet.")}
-        </p>
-      )}
-
-      {/* Load more */}
-      {hasMore && (
-        <div className="flex justify-center py-10">
-          <button
-            onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-            className="rounded-full border border-foreground/20 px-8 py-3 text-xs font-semibold uppercase tracking-widest text-foreground transition hover:border-foreground/50"
-          >
-            {tx("gallery.loadMore", "Load more")}
-          </button>
-        </div>
-      )}
 
       {/* Footer */}
       <footer className="border-t border-border px-6 py-10 pb-28 text-center">
@@ -860,10 +940,13 @@ export default function AlbumView({
         </Link>
       </footer>
 
-      {/* Selection bar */}
+      {/* Selection bar. From 1024px the open sidebar has these; folded, the
+          bar comes back. */}
       {selected.size > 0 && (
         <div
-          className={`fixed left-1/2 z-60 flex -translate-x-1/2 items-center gap-1 rounded-full bg-card/95 px-2 py-2 shadow-2xl shadow-black/20 ring-1 ring-border backdrop-blur-md ${BAR_OFFSET}`}
+          className={`fixed left-1/2 z-60 flex -translate-x-1/2 items-center gap-1 rounded-full bg-card/95 px-2 py-2 shadow-2xl shadow-black/20 ring-1 ring-border backdrop-blur-md ${BAR_OFFSET} ${
+            sidebarOpen ? "lg:hidden" : ""
+          }`}
         >
           <span className="px-3 text-xs font-medium tabular-nums text-foreground/70">
             {selected.size}

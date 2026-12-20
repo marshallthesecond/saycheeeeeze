@@ -104,17 +104,18 @@ export const viewport: Viewport = {
   maximumScale: 5, // don't trap users who need to pinch-zoom
   viewportFit: "cover",
   // One per scheme, matching --background in globals.css (cream #F5ECE1 and
-  // wine-black #1E1517). Must track those tokens — a mismatch shows up as
-  // Android/Safari browser chrome in a visibly different colour from the page.
+  // black #000000, wine-black #1E1517 until 2026-12-15). Must track those
+  // tokens — a mismatch shows up as Android/Safari browser chrome in a
+  // visibly different colour from the page.
   // Media queries are exact here because the site has no theme toggle: it
   // follows the system, which is precisely what these queries read.
   // While the site is dark only (src/lib/theme.ts) the bar is always the
   // dark one, whatever the device asks for.
   themeColor: DARK_ONLY
-    ? "#1E1517"
+    ? "#000000"
     : [
         { media: "(prefers-color-scheme: light)", color: "#F5ECE1" },
-        { media: "(prefers-color-scheme: dark)", color: "#1E1517" },
+        { media: "(prefers-color-scheme: dark)", color: "#000000" },
       ],
 };
 
