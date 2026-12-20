@@ -891,6 +891,68 @@ export async function getPlacements(): Promise<Placements | null> {
   }
 }
 
+// Profile pictures: the About page's portrait, chosen in the Studio
+
+/** A profile picture chosen in the Studio, with the point its frame crops around. */
+export interface ProfilePicture {
+  photo: AlbumPhoto;
+  /** CSS object-position, e.g. "30% 25%". */
+  position: string;
+}
+
+/** The function is not in the database yet: 20261221120000 has not been run. */
+function isMissingFunction(error: { code?: string; message?: string }): boolean {
+  return error.code === "PGRST202" || error.code === "42883" || /profile_pictures/.test(error.message ?? "");
+}
+
+/**
+ * Read through profile_pictures(), not the photos table: the portraits
+ * usually sit in an album that is not published (the Studio's "About me"),
+ * whose photos visitors cannot read directly. The function returns the
+ * chosen ones and nothing else. One account today, so the first account's
+ * list is the list.
+ *
+ * Tagged "albums": saving in the Studio expires that tag, here and on the
+ * live site.
+ */
+const loadProfilePictures = unstable_cache(
+  async (): Promise<ProfilePicture[]> => {
+    const { data, error } = await supabaseRead().rpc("profile_pictures");
+    if (error) {
+      if (isMissingFunction(error)) return [];
+      throw new Error(`Supabase: failed to load the profile pictures: ${error.message}`);
+    }
+    const rows = data ?? [];
+    const account = rows[0]?.account_id;
+    return rows
+      .filter((r) => r.account_id === account && r.photo && typeof r.photo === "object")
+      .map((r) => {
+        const row = r.photo as unknown as PhotoRow;
+        return {
+          photo: { ...toPhoto(row), id: row.id },
+          position: `${r.focus_x}% ${r.focus_y}%`,
+        };
+      });
+  },
+  ["profile-pictures"],
+  { revalidate: REVALIDATE_SECONDS, tags: ["albums"] },
+);
+
+/**
+ * The profile pictures chosen in the Studio, in order. Empty when none are
+ * chosen, before the migration, or when the database cannot be reached: the
+ * page then shows the pictures in the code (src/lib/pfps.ts).
+ */
+export async function getProfilePictures(): Promise<ProfilePicture[]> {
+  try {
+    return await withRetry("albums", loadProfilePictures);
+  } catch (e) {
+    const why = e instanceof Error ? e.message : String(e);
+    console.warn(`[albums] Could not load the profile pictures: ${why}`);
+    return [];
+  }
+}
+
 /**
  * SIGNATURE UNCHANGED — `await getAlbumPhotos(album)` still works as-is,
  * so albums/[slug]/page.tsx line 56 needs no edit.

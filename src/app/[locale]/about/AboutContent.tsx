@@ -39,6 +39,7 @@ import AlbumShelf, { type ShelfAlbum } from "@/src/components/home/AlbumShelf";
 import PortraitsPitch, { type PortraitsPitchData } from "@/src/components/home/PortraitsPitch";
 import PortfolioPanel from "@/src/components/profile/PortfolioPanel";
 import ProfilePanel from "@/src/components/profile/ProfilePanel";
+import type { ProfileImage } from "@/src/components/common/ProfilePhotos";
 import { CARD, CARD_TITLE, PHONE_SECTION_TITLE, SessionsList } from "@/src/components/profile/RailCards";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
 import { PROFILE } from "@/src/lib/profile";
@@ -76,6 +77,7 @@ export default function AboutContent({
   extraPicks,
   shelf,
   pitch,
+  portraits,
 }: {
   work: WorkPreview;
   albums: AlbumData[];
@@ -88,6 +90,8 @@ export default function AboutContent({
   extraPicks: ExtraPick[];
   shelf: ShelfAlbum[];
   pitch: PortraitsPitchData | null;
+  /** The profile pictures chosen in the Studio. Empty: the ones in the code. */
+  portraits: ProfileImage[];
 }) {
   const { t, locale } = useT();
   const [door, setDoor] = useState<Door | null>(null);
@@ -162,7 +166,7 @@ export default function AboutContent({
 
         {/* Middle — who, then the work. */}
         <main className="order-1 flex min-w-0 flex-col gap-11 xl:order-none md:gap-10">
-          <ProfilePanel albumsCount={albums.length} photosCount={photosCount} />
+          <ProfilePanel albumsCount={albums.length} photosCount={photosCount} portraits={portraits} />
 
           <section aria-labelledby="picks-h" className="flex flex-col gap-3">
             <h2 id="picks-h" className={`${PHONE_SECTION_TITLE} md:text-2xl`}>
