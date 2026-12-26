@@ -13,6 +13,10 @@
 //     with its number; picking another makes the two trade places, gliding
 //     between the row and the stage where the browser can (view transitions).
 //   - Preview plays them in turn in the frame, as visitors see them.
+// 2026-12-26, later: no standing hints that warn about nothing (a photo that
+// already fits the frame just doesn't move); the four buttons on one line,
+// level with the stage's bottom, Re-centre and Remove as icons; the upload
+// section's explanation behind a "?".
 // The list is saved as a whole with Save (live at once). Pictures come from
 // any album, published or not ("+"), or from the upload album below.
 
@@ -27,6 +31,7 @@ import { bunnyUrl } from "@/src/lib/bunny-url";
 import type { ProfilePhoto } from "@/src/lib/studio/profile";
 import { createAboutAlbum, listProfileChoices, saveProfilePictures } from "@/src/app/studio/about-actions";
 import { BUTTON_PRIMARY, BUTTON_QUIET, Section } from "../fields";
+import HelpTip from "../HelpTip";
 
 interface Item {
   photo: ProfilePhoto;
@@ -50,6 +55,13 @@ export interface UploadAlbum {
 const FRAME = 2 / 3;
 /** Preview: a little quicker than the page's 4 seconds. */
 const PLAY_MS = 2500;
+
+/** The stage's small buttons: one line of four in a 17rem column. */
+const TOOL =
+  "inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-foreground/6 px-2.5 text-[13px] font-semibold text-foreground transition " +
+  "hover:bg-foreground/12 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+/** Icon only: square. */
+const TOOL_ICON = `${TOOL} w-9 px-0`;
 
 /** What Save would send, to tell whether anything changed. */
 const keyOf = (items: Item[]) => JSON.stringify(items.map((i) => [i.photo.id, i.x, i.y]));
@@ -315,7 +327,7 @@ export default function ProfilePicturesEditor({
     <div className="mt-6 grid gap-5">
       <Section title={t("about.pictures.title")} blurb={t("about.pictures.blurb")}>
         {/* Phone: stage, row, then the details. Wider: stage and details side by side, the row under both. */}
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_15rem] sm:gap-x-5">
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_17rem] sm:gap-x-5">
           <div className="sm:col-start-1 sm:row-start-1">
             <Stage
               item={current}
@@ -330,6 +342,7 @@ export default function ProfilePicturesEditor({
 
           {items.length > 0 && row}
 
+          {/* Its buttons sit level with the stage's bottom edge on a computer. */}
           <div className="flex min-w-0 flex-col gap-3 sm:col-start-2 sm:row-start-1 sm:pt-1">
             {current ? (
               <>
@@ -342,16 +355,27 @@ export default function ProfilePicturesEditor({
                   </p>
                 </div>
                 <p className="text-[13px] leading-5 text-muted-foreground">
-                  {playing ? t("about.pictures.playing") : fits ? t("about.pictures.fits") : t("about.pictures.stageHint")}
+                  {playing ? t("about.pictures.playing") : t("about.pictures.stageHint")}
                 </p>
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" className={BUTTON_QUIET} onClick={() => move(current.photo.id, currentAt - 1)} disabled={currentAt <= 0}>
+                {items.length > 1 && (
+                  <button
+                    type="button"
+                    aria-pressed={playing}
+                    className={`${TOOL} self-start`}
+                    onClick={() => setPlaying((p) => !p)}
+                  >
+                    {playing ? <Square aria-hidden className="size-3.5" /> : <Play aria-hidden className="size-4" />}
+                    {playing ? t("about.pictures.stop") : t("about.pictures.preview")}
+                  </button>
+                )}
+                <div className="mt-auto flex items-center gap-1.5 pt-1">
+                  <button type="button" className={TOOL} onClick={() => move(current.photo.id, currentAt - 1)} disabled={currentAt <= 0}>
                     <ArrowLeft aria-hidden className="size-4" />
                     {t("about.pictures.earlier")}
                   </button>
                   <button
                     type="button"
-                    className={BUTTON_QUIET}
+                    className={TOOL}
                     onClick={() => move(current.photo.id, currentAt + 1)}
                     disabled={currentAt >= items.length - 1}
                   >
@@ -360,29 +384,24 @@ export default function ProfilePicturesEditor({
                   </button>
                   <button
                     type="button"
-                    className={BUTTON_QUIET}
+                    className={TOOL_ICON}
+                    aria-label={t("about.pictures.recentre")}
+                    title={t("about.pictures.recentre")}
                     onClick={() => setFrame(current.photo.id, 50, 50)}
                     disabled={fits || (current.x === 50 && current.y === 50)}
                   >
                     <LocateFixed aria-hidden className="size-4" />
-                    {t("about.pictures.recentre")}
                   </button>
-                  <button type="button" className={BUTTON_QUIET} onClick={() => remove(current.photo.id)}>
-                    <Trash2 aria-hidden className="size-4" />
-                    {t("about.pictures.remove")}
-                  </button>
-                </div>
-                {items.length > 1 && (
                   <button
                     type="button"
-                    aria-pressed={playing}
-                    className={`${BUTTON_QUIET} self-start`}
-                    onClick={() => setPlaying((p) => !p)}
+                    className={TOOL_ICON}
+                    aria-label={t("about.pictures.remove")}
+                    title={t("about.pictures.remove")}
+                    onClick={() => remove(current.photo.id)}
                   >
-                    {playing ? <Square aria-hidden className="size-3.5" /> : <Play aria-hidden className="size-4" />}
-                    {playing ? t("about.pictures.stop") : t("about.pictures.preview")}
+                    <Trash2 aria-hidden className="size-4" />
                   </button>
-                )}
+                </div>
               </>
             ) : (
               <>
@@ -432,7 +451,6 @@ export default function ProfilePicturesEditor({
       <UploadSection
         album={album}
         photos={albumPhotos.filter((p) => !inList.has(p.id))}
-        anyPhotos={albumPhotos.length > 0}
         upload={upload}
         blocked={albumBlocked}
         room={room}
@@ -566,7 +584,7 @@ function Stage({
       {/* Dims everything outside the frame; black while previewing, as on the page. */}
       <div
         aria-hidden
-        className={`pointer-events-none ${frameBox} transition-shadow duration-300 ${playing ? "" : "outline outline-1 outline-white/70"}`}
+        className={`pointer-events-none ${frameBox} transition-shadow duration-300 motion-reduce:transition-none ${playing ? "" : "outline outline-1 outline-white/70"}`}
         style={{ boxShadow: `0 0 0 100vmax rgba(0, 0, 0, ${playing ? 1 : 0.62})` }}
       >
         {moving && (
@@ -729,7 +747,6 @@ function Picker({
 function UploadSection({
   album,
   photos,
-  anyPhotos,
   upload,
   blocked,
   room,
@@ -738,7 +755,6 @@ function UploadSection({
   album: UploadAlbum | null;
   /** The album's photos not in the list yet. */
   photos: ProfilePhoto[];
-  anyPhotos: boolean;
   upload: React.ReactNode;
   blocked: boolean;
   room: number;
@@ -762,7 +778,7 @@ function UploadSection({
   };
 
   return (
-    <Section title={t("about.upload.title")} blurb={t("about.upload.blurb")}>
+    <Section title={t("about.upload.title")} action={<HelpTip label={t("about.upload.help")} text={t("about.upload.blurb")} />}>
       {!album ? (
         <div className="flex flex-col items-start gap-2">
           <button type="button" className={BUTTON_PRIMARY} onClick={make} disabled={making || blocked}>
@@ -810,7 +826,6 @@ function UploadSection({
               </ul>
             </div>
           )}
-          {photos.length === 0 && anyPhotos && <p className="text-[13px] text-muted-foreground">{t("about.upload.allAdded")}</p>}
           <Link href={album.href} className="justify-self-start text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground">
             {t("about.upload.openAlbum")}
           </Link>

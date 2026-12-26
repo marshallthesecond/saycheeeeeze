@@ -30,6 +30,7 @@ import { STUDIO_SERVICES } from "@/src/lib/studio/config";
 import type { ServicePhoto } from "@/src/lib/studio/services";
 import { discardServiceDraft, publishService, saveServiceDraft } from "@/src/app/studio/service-actions";
 import { BUTTON_DANGER, BUTTON_PRIMARY, BUTTON_QUIET, Section } from "../fields";
+import CardEditor from "./CardEditor";
 import CoverEditor from "./CoverEditor";
 import PackagesEditor from "./PackagesEditor";
 import RailEditor from "./RailEditor";
@@ -48,6 +49,12 @@ export interface ServiceEditorProps {
   hasDraft: boolean;
   enabled: boolean;
   coverPhoto?: ServicePhoto;
+  /** One of Home's sessions: it has a card in "Plan your shoot". */
+  onHome: boolean;
+  /** Its short name on Home's cards ("Model tests"), where the site has one. */
+  homeName?: string;
+  /** The Home card's other photos, as saved. */
+  cardPhotos: ServicePhoto[];
   /** The page's photos, or "missing" before the placements migration. */
   rail: ServicePhoto[] | "missing";
   /** How many of them the page shows. */
@@ -265,6 +272,8 @@ export default function ServiceEditor(props: ServiceEditorProps) {
         return t("services.problems.invalid", { field });
       case "cover":
         return t("services.problems.cover");
+      case "card":
+        return t("services.problems.card");
     }
   };
 
@@ -365,6 +374,19 @@ export default function ServiceEditor(props: ServiceEditorProps) {
         <Section title={t("services.cover.title")}>
           <CoverEditor cover={content.cover} photo={props.coverPhoto} onChange={(cover) => edit("cover", cover)} />
         </Section>
+
+        {props.onHome && (
+          <Section title={t("services.card.title")} blurb={t("services.card.blurb")}>
+            <CardEditor
+              card={content.card}
+              cover={content.cover}
+              coverPhoto={props.coverPhoto}
+              photos={props.cardPhotos}
+              name={props.homeName ?? (content.title[ui].trim() || content.title.en)}
+              onChange={(card) => edit("card", card)}
+            />
+          </Section>
+        )}
 
         <Section title={t("services.texts.title")}>
           <div className="grid gap-4">

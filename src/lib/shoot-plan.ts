@@ -7,7 +7,7 @@
 // Only lengths the booking form can take (a package with an id) are offered.
 
 import type { AlbumPhoto } from "@/src/lib/albums";
-import type { SessionPicture } from "@/src/lib/session-summaries";
+import type { SessionCard, SessionPicture } from "@/src/lib/session-summaries";
 import type { Locale } from "@/src/lib/i18n/config";
 import { formatSom } from "@/src/lib/packages";
 import { PROFILE } from "@/src/lib/profile";
@@ -49,6 +49,8 @@ export interface PlanSession {
   photo?: AlbumPhoto;
   /** CSS object-position, the Studio's focus point for the service's cover. */
   photoPosition?: string;
+  /** A collage or colour card set in the Studio; none: the cover alone. */
+  card?: SessionCard;
   groups: PlanGroup[];
 }
 
@@ -75,6 +77,8 @@ export function planSessions(
   locale: Locale,
   photoFor: (slug: string) => SessionPicture | undefined,
   services: readonly ServiceData[],
+  /** slug → its Home card (sessionCardsFor); none: the cover alone. */
+  cardFor: (slug: string) => SessionCard | undefined = () => undefined,
 ): PlanSession[] {
   const out: PlanSession[] = [];
   for (const slug of PROFILE.sessions) {
@@ -99,6 +103,7 @@ export function planSessions(
     if (bookable.length === 0) continue;
     const entry = entryPackage(service);
     const picture = photoFor(slug);
+    const card = cardFor(slug);
     out.push({
       slug,
       title: pickLocale(service.title, locale),
@@ -106,6 +111,7 @@ export function planSessions(
       category: service.category,
       fromPrice: entry ? formatSom(entry.priceUzs, locale) : null,
       ...(picture ? { photo: picture.photo, photoPosition: picture.position } : {}),
+      ...(card ? { card } : {}),
       groups: bookable,
     });
   }

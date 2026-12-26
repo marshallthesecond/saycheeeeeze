@@ -2,7 +2,8 @@
 // 2026-11-22 its middle column (Best picks, one album to look through, the
 // Portraits pitch) and its Galleries stack moved to the About page, at
 // Marshall's request. On the `home-test` branch (2026-12-08) it is "Plan your
-// shoot": the sessions with their lengths and prices, and the next free days.
+// shoot": the sessions with their lengths and prices. The next free days were
+// in its summary until 2026-12-26 (Marshall: "View available days" instead).
 // See HomeContent.tsx.
 //
 // Until 2026-11-10 this rendered the About page, and /about canonicalised to
@@ -16,9 +17,8 @@ import { getAllAlbums, getPhotosByPaths } from "@/src/lib/albums";
 import { getGalleryIndex } from "@/src/lib/client-galleries";
 import { planSessions } from "@/src/lib/shoot-plan";
 import { getLiveServices } from "@/src/lib/live-services";
-import { nextFreeDays } from "@/src/lib/next-free-days";
 import { SESSION_PHOTOS } from "./about/photos";
-import { sessionPicturePaths, sessionPicturesFor } from "@/src/lib/session-summaries";
+import { sessionCardsFor, sessionPicturePaths, sessionPicturesFor } from "@/src/lib/session-summaries";
 import HomeContent from "./HomeContent";
 
 // Localised per locale. A static `metadata` object cannot be, because it is
@@ -48,17 +48,21 @@ export default async function HomePage({
 
   // The services first, then their covers' photos, alongside everything else.
   const services = getLiveServices();
-  const [albums, photoIndex, galleries, liveServices, freeDays] = await Promise.all([
+  const [albums, photoIndex, galleries, liveServices] = await Promise.all([
     getAllAlbums(),
     services.then((live) => getPhotosByPaths(sessionPicturePaths(live, SESSION_PHOTOS))),
     getGalleryIndex(),
     services,
-    nextFreeDays(3),
   ]);
 
-  // As the site shows them: the Studio's titles, lengths, prices and covers.
-  // A service turned off is not listed.
-  const sessions = planSessions(locale, sessionPicturesFor(liveServices, photoIndex, SESSION_PHOTOS), liveServices);
+  // As the site shows them: the Studio's titles, lengths, prices, covers and
+  // cards. A service turned off is not listed.
+  const sessions = planSessions(
+    locale,
+    sessionPicturesFor(liveServices, photoIndex, SESSION_PHOTOS),
+    liveServices,
+    sessionCardsFor(liveServices, photoIndex),
+  );
 
   return (
     <>
@@ -69,7 +73,7 @@ export default async function HomePage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
       />
-      <HomeContent albums={albums} galleries={galleries} sessions={sessions} freeDays={freeDays} />
+      <HomeContent albums={albums} galleries={galleries} sessions={sessions} />
     </>
   );
 }

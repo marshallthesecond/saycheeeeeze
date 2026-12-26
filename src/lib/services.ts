@@ -1,3 +1,5 @@
+import type { HomeCard } from "./home-card";
+
 /**
  * A string written once, or once per language. A bare string means "the same
  * everywhere", so fields convert one at a time. `en` is required because it is
@@ -485,6 +487,12 @@ export interface ServiceData {
    * the crop. Set in the Studio; absent means the middle.
    */
   coverFocus?: { x: number; y: number };
+  /**
+   * Its card in Home's "Plan your shoot": the cover alone, a collage or a
+   * colour card (src/lib/home-card.ts). Set in the Studio; the code has none,
+   * which is the cover alone.
+   */
+  homeCard?: HomeCard;
   /**
    * Turned off in the Studio: no page, not on the lists, not bookable. Never
    * set in code. See service-content.ts.

@@ -548,7 +548,8 @@
       "empty": "{field}: kamida bittasini qo'shing",
       "noPackages": "Paketlar: kamida bittasini ko'rsating",
       "invalid": "{field}: raqamni tekshiring",
-      "cover": "Muqova: chop etilgan albomdan rasm tanlang"
+      "cover": "Muqova: chop etilgan albomdan rasm tanlang",
+      "card": "Bosh sahifadagi karta: surat e'lon qilingan albomda emas"
     },
     "actions": {
       "preview": "Oldindan ko'rish",
@@ -572,6 +573,34 @@
       "loading": "Rasmlar yuklanmoqda…",
       "none": "Hali chop etilgan albom yo'q.",
       "close": "Yopish"
+    },
+    "card": {
+      "title": "Bosh sahifadagi karta",
+      "blurb": "Bu sessiya kartasi bosh sahifadagi \"Suratga olishni rejalang\" bo'limida qanday ko'rinishi.",
+      "preview": "Bosh sahifada",
+      "style": "Ko'rinish",
+      "styles": {
+        "photo": "Surat",
+        "collage": "Kollaj",
+        "poster": "Rangli karta"
+      },
+      "photos": "Suratlar, {n} tagacha. Birinchisi muqova: uni \"Muqova\" bo'limida o'zgartiring.",
+      "coverTag": "Muqova",
+      "add": "Surat qo'shish",
+      "remove": "{name}ni olib tashlash",
+      "pick": "Karta uchun surat tanlang",
+      "collageNeedsMore": "Kollaj uchun yana bitta surat qo'shing. Hozircha kartada faqat muqova ko'rinadi.",
+      "colour": "Rang",
+      "colors": {
+        "pomegranate": "Anor",
+        "plum": "Olxo'ri",
+        "indigo": "Indigo",
+        "teal": "Moviy",
+        "olive": "Zaytun",
+        "clay": "Loy",
+        "slate": "Shifer",
+        "ink": "Siyoh"
+      }
     },
     "texts": {
       "title": "Matnlar",
@@ -652,7 +681,8 @@
       "nothingToPublish": "Chop etadigan yangi narsa yo'q.",
       "incomplete": "Avval belgilangan maydonlarni to'ldiring.",
       "coverNotPublic": "Muqova chop etilgan albomda emas. Boshqasini tanlang yoki uning albomini chop eting.",
-      "notSetUp": "Bazani yangilash kerak: supabase/migrations/20261120120000_service_content.sql ni ishga tushiring."
+      "notSetUp": "Bazani yangilash kerak: supabase/migrations/20261120120000_service_content.sql ni ishga tushiring.",
+      "cardNotPublic": "Bosh sahifadagi kartadagi suratlardan biri e'lon qilingan albomda emas. Boshqasini tanlang yoki uning albomini e'lon qiling."
     }
   },
   "about": {
@@ -680,7 +710,6 @@
       "of": "{total} tadan {n}-rasm",
       "frame": "{n}-rasm kadri",
       "stageHint": "Ramkaga nima tushishini tanlash uchun suratni suring. Telefon va kompyuterda kadr bir xil.",
-      "fits": "Bu surat ramkaga to'liq sig'adi, surish shart emas.",
       "recentre": "Markazga",
       "preview": "Ko'rib chiqish",
       "stop": "To'xtatish",
@@ -702,14 +731,14 @@
     "upload": {
       "title": "Yangi rasmlarni yuklash",
       "blurb": "Ular saytda bo'lmagan \"Men haqimda\" albomiga tushadi. Keyin ularni yuqoridagi profil rasmlariga qo'shing.",
+      "help": "Yuklash haqida",
       "setUp": "Yuklashni sozlash",
       "setUpHint": "Ular uchun \"Men haqimda\" albomini yaratadi. U e'lon qilinmagan holda qoladi.",
       "albumTitle": "Men haqimda",
       "published": "\"Men haqimda\" albomi e'lon qilingan, shuning uchun bu suratlar portfoliongizda ham bor. Faqat shu yerda qolishi uchun albomni e'londan olib qo'ying.",
       "inAlbum": "\"Men haqimda\" albomidan",
       "add": "Qo'shish",
-      "openAlbum": "\"Men haqimda\" albomini ochish",
-      "allAdded": "Bu albomdagi barcha suratlar allaqachon profil rasmlarida."
+      "openAlbum": "\"Men haqimda\" albomini ochish"
     },
     "errors": {
       "failed": "Nimadir xato ketdi. Qaytadan urinib ko'ring.",

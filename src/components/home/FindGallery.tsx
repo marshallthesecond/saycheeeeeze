@@ -119,11 +119,13 @@ export default function FindGallery({
               setPicked(null);
               setStatus("idle");
             }}
-            placeholder={t("home.find.search")}
+            placeholder={t("home.find.placeholder")}
             autoComplete="off"
             enterKeyHint="search"
             aria-controls={`${inputId}-results`}
-            className="h-10 w-full rounded-md bg-background pl-9 pr-3 text-base ring-1 ring-input placeholder:text-muted-foreground sm:text-sm"
+            // Typed text stays 16px on a phone (smaller makes iOS zoom in);
+            // the placeholder is a short hint at 13px, so it fits beside the button.
+            className="h-10 w-full rounded-md bg-background pl-9 pr-3 text-base ring-1 ring-input placeholder:text-[13px] placeholder:text-muted-foreground sm:text-sm"
           />
         </div>
         <button

@@ -522,7 +522,7 @@
     "plan": {
       "kicker": "Book a photo session in Tashkent",
       "title": "Plan your shoot",
-      "subtitle": "Pick a session and how long it runs. You see the price straight away, then choose a day.",
+      "subtitle": "Pick a session and how long it runs.",
       "step1": "Choose a session",
       "step2": "Choose the length",
       "lengthTitle": "{name}: how long?",
@@ -532,8 +532,7 @@
       "remove": "Remove {name}",
       "clear": "Start over",
       "total": "Total",
-      "next": "Next: date and details",
-      "nextHint": "Nothing is paid on the site. I confirm within 24 hours.",
+      "next": "View available days",
       "help": "Not sure? Ask me",
       "albumsTitle": "From the portfolio"
     },
@@ -574,6 +573,7 @@
       "title": "Find your gallery",
       "body": "Type your name, then the code I sent you.",
       "search": "Your name or your gallery's name",
+      "placeholder": "Name or gallery",
       "none": "No listed gallery by that name. If I sent you a link, open that instead.",
       "more": "{n} more. Keep typing to narrow it down."
     }

@@ -22,6 +22,7 @@ import {
   type ServiceData,
   type ServicePackage,
 } from "./services";
+import { CARD_EXTRA, DEFAULT_CARD, isCardColor, isCardStyle, type HomeCard } from "./home-card";
 
 export const LANGS = ["en", "ru", "uz"] as const;
 export type Lang = (typeof LANGS)[number];
@@ -68,6 +69,11 @@ export interface ServiceContent {
   faqs: { q: Text; a: Text }[];
   /** A photo's storage path, and where its subject sits in percent. */
   cover: { path: string; x: number; y: number };
+  /**
+   * Its card on Home (2026-12-26). Content published before then has none:
+   * parseContent() reads that as the cover alone.
+   */
+  card: HomeCard;
   groups: ContentGroup[];
 }
 
@@ -206,6 +212,7 @@ export function contentFromCode(service: ServiceData): ServiceContent {
       x: service.coverFocus?.x ?? 50,
       y: service.coverFocus?.y ?? 50,
     },
+    card: service.homeCard ?? { ...DEFAULT_CARD },
     groups,
   };
 }
@@ -260,6 +267,7 @@ export function applyContent(service: ServiceData, content: ServiceContent): Ser
     faqs: content.faqs.map((f) => ({ question: required(f.q), answer: required(f.a) })),
     coverPath: cover,
     coverFocus: { x: content.cover.x, y: content.cover.y },
+    homeCard: content.card,
     ...(service.hero?.groundPath ? { hero: { ...service.hero, groundPath: cover } } : {}),
   };
 
@@ -351,6 +359,28 @@ function readTexts(v: unknown, max: number, count: number): Text[] | null {
   return out;
 }
 
+/** A storage path the site can be asked to load: relative, no "..", no control characters. */
+function isPath(v: unknown): v is string {
+  return (
+    typeof v === "string" &&
+    v.length > 0 &&
+    v.length <= LIMITS.path &&
+    !v.startsWith("/") &&
+    !v.includes("..") &&
+    !/[\u0000-\u001f]/.test(v)
+  );
+}
+
+/** The card, or the cover alone when there is none (content from before cards); null when it is not one. */
+function readCard(v: unknown): HomeCard | null {
+  if (v === undefined) return { ...DEFAULT_CARD };
+  if (!isObj(v) || !isCardStyle(v.style) || !isCardColor(v.color) || !Array.isArray(v.photos)) return null;
+  // As many as the style with the most takes, so a switch of style keeps them.
+  if (v.photos.length > Math.max(...Object.values(CARD_EXTRA)) || !v.photos.every(isPath)) return null;
+  if (new Set(v.photos).size !== v.photos.length) return null;
+  return { style: v.style, photos: [...v.photos], color: v.color };
+}
+
 function readInt(v: unknown, max: number): number | null {
   return typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max ? v : null;
 }
@@ -426,6 +456,8 @@ export function parseContent(raw: unknown, service: ServiceData): ServiceContent
   const x = readInt(c.x, 100);
   const y = readInt(c.y, 100);
   if (x === null || y === null) return null;
+  const card = readCard(raw.card);
+  if (!card) return null;
 
   const codeIds = new Set(allPackages(service).flatMap((p) => (p.id ? [p.id] : [])));
   const keys = service.packageGroups?.length ? new Set(offeredGroups(service).map((g) => g.key)) : new Set([DEFAULT_GROUP]);
@@ -459,6 +491,7 @@ export function parseContent(raw: unknown, service: ServiceData): ServiceContent
     prepare,
     faqs,
     cover: { path: c.path, x, y },
+    card,
     groups,
   };
 }
@@ -477,7 +510,9 @@ export type ProblemCode =
   /** A number out of range: a price of 0, a range upside down. */
   | "invalid"
   /** No cover. */
-  | "cover";
+  | "cover"
+  /** A photo on the Home card visitors could not load (checked at Publish). */
+  | "card";
 
 export interface Problem {
   /**

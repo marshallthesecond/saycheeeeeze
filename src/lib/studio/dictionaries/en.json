@@ -548,7 +548,8 @@
       "empty": "{field}: add at least one",
       "noPackages": "Packages: show at least one",
       "invalid": "{field}: check the number",
-      "cover": "Cover: choose a photo from a published album"
+      "cover": "Cover: choose a photo from a published album",
+      "card": "Card on Home: a photo isn't in a published album"
     },
     "actions": {
       "preview": "Preview",
@@ -572,6 +573,34 @@
       "loading": "Loading photos…",
       "none": "No published albums yet.",
       "close": "Close"
+    },
+    "card": {
+      "title": "Card on Home",
+      "blurb": "How this session's card looks in Plan your shoot on Home.",
+      "preview": "On Home",
+      "style": "Style",
+      "styles": {
+        "photo": "Photo",
+        "collage": "Collage",
+        "poster": "Colour card"
+      },
+      "photos": "Photos, up to {n}. The cover comes first: change it under Cover.",
+      "coverTag": "Cover",
+      "add": "Add a photo",
+      "remove": "Take off {name}",
+      "pick": "Choose a photo for the card",
+      "collageNeedsMore": "Add one more photo for a collage. Until then the card shows the cover alone.",
+      "colour": "Colour",
+      "colors": {
+        "pomegranate": "Pomegranate",
+        "plum": "Plum",
+        "indigo": "Indigo",
+        "teal": "Teal",
+        "olive": "Olive",
+        "clay": "Clay",
+        "slate": "Slate",
+        "ink": "Ink"
+      }
     },
     "texts": {
       "title": "Texts",
@@ -652,7 +681,8 @@
       "nothingToPublish": "There's nothing new to publish.",
       "incomplete": "Finish the marked fields first.",
       "coverNotPublic": "The cover isn't in a published album. Choose another, or publish its album.",
-      "notSetUp": "This needs a database update: run supabase/migrations/20261120120000_service_content.sql."
+      "notSetUp": "This needs a database update: run supabase/migrations/20261120120000_service_content.sql.",
+      "cardNotPublic": "A photo on the Home card isn't in a published album. Choose another, or publish its album."
     }
   },
   "about": {
@@ -680,7 +710,6 @@
       "of": "Picture {n} of {total}",
       "frame": "Framing of picture {n}",
       "stageHint": "Drag the photo to frame it. Phones and computers show this same framing.",
-      "fits": "This photo already fits the frame, so there's nothing to move.",
       "recentre": "Re-centre",
       "preview": "Preview",
       "stop": "Stop",
@@ -702,14 +731,14 @@
     "upload": {
       "title": "Upload new pictures",
       "blurb": "They go into your About me album, which isn't on the site. Then add them to your profile pictures above.",
+      "help": "About uploading",
       "setUp": "Set up uploads",
       "setUpHint": "Makes an album called About me for them. It stays unpublished.",
       "albumTitle": "About me",
       "published": "The About me album is published, so these photos are on your Portfolio too. Unpublish it in the album to keep them only here.",
       "inAlbum": "From your About me album",
       "add": "Add",
-      "openAlbum": "Open the About me album",
-      "allAdded": "Every photo in this album is already in your profile pictures."
+      "openAlbum": "Open the About me album"
     },
     "errors": {
       "failed": "Something went wrong. Try again.",

@@ -17,12 +17,12 @@
 // rule for this site.
 
 import Link from "next/link";
-import { ArrowRight, Camera, Check, MessageCircle, Plus, X } from "lucide-react";
+import { CalendarDays, Camera, Check, MessageCircle, Plus, X } from "lucide-react";
 import PhotoFrame from "@/src/components/common/PhotoFrame";
+import SessionCardArt from "@/src/components/home/SessionCardArt";
 import { CARD } from "@/src/components/profile/RailCards";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
 import { PROFILE } from "@/src/lib/profile";
-import { formatDay, type DayLabel } from "@/src/lib/format-day";
 import type { AlbumData } from "@/src/lib/albums";
 import type { PlanSession, PlanTier } from "@/src/lib/shoot-plan";
 
@@ -72,29 +72,34 @@ export function SessionGrid({
 }) {
   const { t } = useT();
   const nameOf = useSessionName();
+  // 2026-12-26: on a phone the cards are smaller (square pictures, no
+  // category line) with more room between them; each card's picture is the
+  // style set in the Studio (SessionCardArt).
   return (
-    <ul aria-label={t("home.sessions")} className="-mx-2 grid grid-cols-2 gap-2 sm:mx-0 sm:gap-3 lg:grid-cols-4">
+    <ul aria-label={t("home.sessions")} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {sessions.map((s, i) => {
         const on = s.slug === chosen;
+        const cover = s.photo ? { ladder: s.photo.ladder, src: s.photo.src, thumbhash: s.photo.thumbhash, position: s.photoPosition } : null;
+        const photos = cover ? [cover, ...(s.card?.extras ?? []).map((p) => ({ ladder: p.ladder, src: p.src, thumbhash: p.thumbhash }))] : [];
         return (
           <li key={s.slug}>
             <button
               type="button"
               aria-pressed={on}
               onClick={() => onChoose(on ? null : s.slug)}
+              data-card={s.card?.style ?? "photo"}
               className={`group relative flex h-full w-full flex-col overflow-hidden rounded-lg bg-card p-1.5 sm:rounded-xl text-left transition active:scale-[0.99] ${
                 on ? "ring-2 ring-primary shadow-[0_0_0_4px_oklch(0.58_0.16_12/0.18)]" : "ring-1 ring-border hover:ring-foreground/25"
               }`}
             >
-              <PhotoFrame
-                ladder={s.photo?.ladder}
-                src={s.photo?.src}
-                thumbhash={s.photo?.thumbhash}
-                position={s.photoPosition}
-                alt=""
-                sizes="(min-width: 1280px) calc((100vw - 640px) / 4), (min-width: 1024px) 24vw, 48vw"
+              <SessionCardArt
+                style={s.card?.style ?? "photo"}
+                color={s.card?.color ?? "pomegranate"}
+                name={nameOf(s)}
+                photos={photos}
+                sizes="(min-width: 1280px) calc((100vw - 640px) / 4), (min-width: 1024px) 24vw, 46vw"
                 priority={i < 2}
-                className="aspect-[4/5] w-full rounded-md sm:rounded-lg 2xl:aspect-square"
+                className="aspect-square w-full rounded-md sm:rounded-lg lg:aspect-[4/5] 2xl:aspect-square"
               />
               {!s.photo && (
                 <Camera aria-hidden className="absolute left-1/2 top-[calc(0.375rem+40%)] size-8 -translate-x-1/2 -translate-y-1/2 text-muted-foreground/60" strokeWidth={1.5} />
@@ -102,7 +107,7 @@ export function SessionGrid({
               {/* The tick when chosen, a plus when not: the references' corner. */}
               <span
                 aria-hidden
-                className={`absolute right-3 top-3 grid size-7 place-items-center rounded-full transition ${
+                className={`absolute right-3 top-3 z-10 grid size-7 place-items-center rounded-full transition ${
                   on
                     ? "bg-primary text-primary-foreground"
                     : "bg-black/45 text-white ring-1 ring-white/30 backdrop-blur-sm group-hover:bg-black/60"
@@ -110,11 +115,10 @@ export function SessionGrid({
               >
                 {on ? <Check className="size-4" strokeWidth={3} /> : <Plus className="size-4" />}
               </span>
-              <span className="flex flex-1 flex-col gap-0.5 px-1.5 pb-1.5 pt-2.5">
-                <span className="text-[11px] text-muted-foreground">{t(`cat.${s.category}`)}</span>
-                <span className="text-[15px] font-semibold leading-snug">{nameOf(s)}</span>
+              <span className="flex flex-1 flex-col gap-0.5 px-1.5 pb-1 pt-2 sm:pb-1.5 sm:pt-2.5">
+                <span className="text-[14px] font-semibold leading-snug sm:text-[15px]">{nameOf(s)}</span>
                 {s.fromPrice && (
-                  <span className={`mt-auto pt-1 text-[13px] font-semibold ${on ? "text-accent-warm" : "text-muted-foreground"}`}>
+                  <span className={`mt-auto text-[12.5px] font-semibold sm:text-[13px] ${on ? "text-accent-warm" : "text-muted-foreground"}`}>
                     {t("home.fromPrice", { price: s.fromPrice })}
                   </span>
                 )}
@@ -148,7 +152,7 @@ export function LengthPicker({
         <h3 id="plan-length-h" className="text-lg font-bold tracking-tight">
           {t("home.plan.lengthTitle", { name: nameOf(session) })}
         </h3>
-        <p className="text-[13px] text-muted-foreground">{session.tagline}</p>
+        <p className="font-serif text-[17px] italic leading-snug text-muted-foreground">{session.tagline}</p>
       </div>
       {session.groups.map((g, gi) => (
         <div key={g.title ?? gi} className="flex flex-col gap-2">
@@ -210,21 +214,18 @@ function TierCard({ tier, on, onChoose }: { tier: PlanTier; on: boolean; onChoos
 }
 
 // ---------------------------------------------------------------------------
-// The summary: what was chosen, the total, the next free days (to read: the
-// booking form has no date to open on), the next step
+// The summary: what was chosen, the total, the next step. The next free days
+// and the "nothing is paid on the site" line were here until 2026-12-26.
 // ---------------------------------------------------------------------------
 
 export function PlanSummary({
   sessions,
   choice,
-  freeDays,
   onClear,
   className = "",
 }: {
   sessions: PlanSession[];
   choice: PlanChoice;
-  /** ISO dates, earliest first. */
-  freeDays: string[];
   onClear: () => void;
   className?: string;
 }) {
@@ -232,7 +233,6 @@ export function PlanSummary({
   const nameOf = useSessionName();
   const { session, tier, group } = chosenParts(sessions, choice);
   const href = bookingHref(locale, choice);
-  const days = freeDays.map((d) => formatDay(d, locale)).filter((d): d is DayLabel => d !== null);
 
   return (
     <section aria-labelledby="plan-summary-h" className={`${CARD} flex flex-col gap-4 ring-1 ring-border ${className}`}>
@@ -261,7 +261,7 @@ export function PlanSummary({
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-sm font-semibold leading-snug">{nameOf(session)}</span>
             <span className="text-[12px] text-muted-foreground">
-              {tier ? [group?.title, tier.name].filter(Boolean).join(", ") || t(`cat.${session.category}`) : t("home.plan.pickLength")}
+              {tier ? [group?.title, tier.name ?? tier.duration].filter(Boolean).join(", ") : t("home.plan.pickLength")}
             </span>
           </span>
           <button
@@ -297,35 +297,14 @@ export function PlanSummary({
         </div>
       )}
 
-      {days.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <p className="flex items-center gap-2 text-[12px] text-muted-foreground">
-            <span aria-hidden className="size-2 rounded-full bg-primary" />
-            {t("profile.nextFreeDays")}
-          </p>
-          <ul className="grid grid-cols-3 gap-1.5">
-            {days.map((d) => (
-              <li
-                key={d.iso}
-                className="flex h-11 flex-col items-center justify-center rounded-lg ring-1 ring-border"
-              >
-                <span className="text-[10.5px] text-muted-foreground">{d.weekday}</span>
-                <span className="whitespace-nowrap text-[13px] font-semibold leading-tight">{d.date}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
       {/* Never disabled: with nothing chosen it is the booking form as it is. */}
       <Link
         href={href}
         className="btn-glass-primary flex h-11 items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold"
       >
+        <CalendarDays aria-hidden className="size-4" />
         {t("home.plan.next")}
-        <ArrowRight aria-hidden className="size-4" />
       </Link>
-      <p className="text-balance text-center text-[12px] leading-relaxed text-muted-foreground">{t("home.plan.nextHint")}</p>
 
       <a
         href={PROFILE.telegram}
