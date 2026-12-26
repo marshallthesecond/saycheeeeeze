@@ -534,7 +534,9 @@
       "total": "Jami",
       "next": "Bo'sh kunlarni ko'rish",
       "help": "Ikkilanyapsizmi? Mendan so'rang",
-      "albumsTitle": "Portfoliodan"
+      "albumsTitle": "Portfoliodan",
+      "albumsPrev": "Oldingi albomlar",
+      "albumsNext": "Yana albomlar"
     },
     "drive": {
       "title": "Suratlaringizni saqlang",

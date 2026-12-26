@@ -116,12 +116,13 @@ export default function HomeContent({
           {/* 8px down, level with the side columns (they stick at 3.5rem). */}
           <FindGallery className="mt-2" galleries={galleries} onShowAll={() => setPrivateOpen(true)} />
 
-          <header className="flex flex-col gap-2 pt-2 sm:pt-4">
+          {/* Room above (2026-12-26): it starts a new part of the page. */}
+          <header className="flex flex-col gap-2 pt-8 sm:pt-12">
             <p className="text-[13px] font-semibold text-accent-warm">{t("home.plan.kicker")}</p>
             <p className="text-[34px] font-extrabold uppercase leading-[0.95] tracking-[-0.02em] sm:text-5xl xl:text-[56px]">
               {t("home.plan.title")}
             </p>
-            <p className="max-w-xl text-pretty font-serif text-[19px] italic leading-snug text-muted-foreground sm:text-[21px]">
+            <p className="max-w-xl text-pretty font-serif text-[16px] italic leading-snug text-muted-foreground sm:text-[17px]">
               {t("home.plan.subtitle")}
             </p>
           </header>

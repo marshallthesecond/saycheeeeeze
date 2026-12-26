@@ -93,8 +93,10 @@ export default function SessionCardArt({
     const ground = CARD_COLORS[color];
     // As large as the longest word allows: a word is never broken, and the
     // name keeps out of the top right corner (the card's tick).
+    // Cyrillic letters run wider than Latin ones in this face.
     const longest = Math.max(1, ...name.split(/\s+/).map((w) => w.length));
-    const size = Math.min(12, Math.max(6.5, 60 / (longest * 0.68)));
+    const perLetter = /[\u0400-\u04ff]/.test(name) ? 0.68 : 0.6;
+    const size = Math.min(12, Math.max(6.5, 60 / (longest * perLetter)));
     return (
       <span className={`relative block overflow-hidden ${className}`} style={{ background: ground, containerType: "inline-size" }}>
         <span

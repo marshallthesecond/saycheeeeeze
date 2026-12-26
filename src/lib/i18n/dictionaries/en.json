@@ -534,7 +534,9 @@
       "total": "Total",
       "next": "View available days",
       "help": "Not sure? Ask me",
-      "albumsTitle": "From the portfolio"
+      "albumsTitle": "From the portfolio",
+      "albumsPrev": "Earlier albums",
+      "albumsNext": "More albums"
     },
     "drive": {
       "title": "Back up your photos",
