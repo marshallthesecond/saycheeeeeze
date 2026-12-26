@@ -26,15 +26,25 @@ export const BUTTON_DANGER = `${BUTTON} border border-destructive text-destructi
 export function Section({
   title,
   blurb,
+  action,
   children,
 }: {
   title: string;
   blurb?: string;
+  /** At the top right of the header, beside the title: a help button, say. */
+  action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
-      <h2 className="text-base font-semibold leading-snug">{title}</h2>
+      {action ? (
+        <div className="-my-1 flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold leading-snug">{title}</h2>
+          {action}
+        </div>
+      ) : (
+        <h2 className="text-base font-semibold leading-snug">{title}</h2>
+      )}
       {blurb && <p className="mt-1 max-w-prose text-sm text-muted-foreground">{blurb}</p>}
       <div className="mt-4">{children}</div>
     </section>

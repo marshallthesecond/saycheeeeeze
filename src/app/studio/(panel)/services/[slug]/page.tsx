@@ -8,6 +8,8 @@ import ServiceEditor from "@/src/components/studio/services/ServiceEditor";
 import { editableContent, textOf, type Text } from "@/src/lib/service-content";
 import { HERO_STACK_COUNT, RAIL_COUNT } from "@/src/lib/placements";
 import { allPackages, pickLocale } from "@/src/lib/services";
+import { PROFILE } from "@/src/lib/profile";
+import { getDictionary } from "@/src/lib/i18n/dictionaries";
 import { getStudioDictionary, translator } from "@/src/lib/studio/i18n";
 import { getStudioLocale } from "@/src/lib/studio/locale";
 import { requireStudio } from "@/src/lib/studio/session";
@@ -28,10 +30,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: row ? pickLocale(row.code.title, locale) : t("services.title") };
 }
 
+/** The session's name on Home's cards ("Model tests"), in the Studio's language; the site's dictionary has it. */
+async function homeName(slug: string, locale: Awaited<ReturnType<typeof getStudioLocale>>): Promise<string | undefined> {
+  const names = (await getDictionary(locale)).profile?.sessionNames as Record<string, string> | undefined;
+  return names?.[slug];
+}
+
 export default async function StudioServicePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const session = await requireStudio();
-  const t = translator(await getStudioDictionary(await getStudioLocale()));
+  const studioLocale = await getStudioLocale();
+  const t = translator(await getStudioDictionary(studioLocale));
 
   let row: StudioServiceRow | null;
   try {
@@ -48,9 +57,10 @@ export default async function StudioServicePage({ params }: { params: Promise<{ 
   if (!row) notFound();
 
   const content = editableContent(row.code, row.published, row.draft);
-  const [cover, rail] = await Promise.all([
+  const [cover, rail, cardPhotos] = await Promise.all([
     coverPhoto(session, content.cover.path).catch(() => undefined),
     servicePhotos(session, slug),
+    Promise.all(content.card.photos.map((p) => coverPhoto(session, p).catch(() => undefined))),
   ]);
 
   // Ever on the site: in the code, or in what was published. Deleting one of
@@ -70,6 +80,9 @@ export default async function StudioServicePage({ params }: { params: Promise<{ 
       hasDraft={row.draft !== null}
       enabled={row.enabled}
       coverPhoto={cover}
+      onHome={(PROFILE.sessions as readonly string[]).includes(slug)}
+      homeName={await homeName(slug, studioLocale)}
+      cardPhotos={cardPhotos.filter((p) => p !== undefined)}
       rail={rail}
       railShows={row.code.hero?.graphic === "stack" ? RAIL_COUNT + HERO_STACK_COUNT : RAIL_COUNT}
       liveIds={[...liveIds]}

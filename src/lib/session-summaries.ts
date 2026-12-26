@@ -9,6 +9,7 @@ import type { Locale } from "@/src/lib/i18n/config";
 import { formatSom } from "@/src/lib/packages";
 import { PROFILE } from "@/src/lib/profile";
 import { entryPackage, pickLocale, serviceCover, servicesData, type ServiceData } from "@/src/lib/services";
+import { CARD_EXTRA, type CardColor, type CardStyle } from "@/src/lib/home-card";
 
 export interface SessionSummary {
   slug: string;
@@ -27,9 +28,42 @@ export interface SessionPicture {
   position: string;
 }
 
-/** The storage paths sessionPicturesFor needs resolved. */
+/** A session's Home card as the Studio set it, its other photos resolved. */
+export interface SessionCard {
+  style: CardStyle;
+  color: CardColor;
+  /** Besides the cover, the ones its style shows and the site knows. */
+  extras: AlbumPhoto[];
+}
+
+/** The photos the card's style shows besides the cover. */
+function cardPaths(service: ServiceData): string[] {
+  const card = service.homeCard;
+  return card ? card.photos.slice(0, CARD_EXTRA[card.style]) : [];
+}
+
+/** The storage paths sessionPicturesFor and sessionCardsFor need resolved. */
 export function sessionPicturePaths(services: readonly ServiceData[], fallback: Record<string, string>): string[] {
-  return [...new Set([...services.map((s) => serviceCover(s).path), ...Object.values(fallback)])];
+  return [
+    ...new Set([...services.map((s) => serviceCover(s).path), ...services.flatMap(cardPaths), ...Object.values(fallback)]),
+  ];
+}
+
+/**
+ * Each session's Home card (2026-12-26): its style and colour, and the other
+ * photos it shows, left out where the site has no row for the path.
+ */
+export function sessionCardsFor(
+  services: readonly ServiceData[],
+  index: Record<string, AlbumPhoto | undefined>,
+): (slug: string) => SessionCard | undefined {
+  return (slug) => {
+    const service = services.find((s) => s.slug === slug);
+    const card = service?.homeCard;
+    if (!service || !card || card.style === "photo") return undefined;
+    const extras = cardPaths(service).flatMap((p) => (index[p] ? [index[p] as AlbumPhoto] : []));
+    return { style: card.style, color: card.color, extras };
+  };
 }
 
 /**

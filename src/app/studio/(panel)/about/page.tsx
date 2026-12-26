@@ -68,6 +68,7 @@ export default async function StudioAboutPage() {
               hasPhotos={album.photoCount > 0}
               pending={pending}
               worker={worker ? { online: worker.online, name: worker.name } : null}
+              workerHelp={false}
             />
           ) : null
         }

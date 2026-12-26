@@ -522,7 +522,7 @@
     "plan": {
       "kicker": "Toshkentda fotosessiya",
       "title": "Suratga olishni rejalang",
-      "subtitle": "Sessiya turini va davomiyligini tanlang. Narx darhol ko'rinadi, keyin kunni tanlaysiz.",
+      "subtitle": "Sessiya turini va davomiyligini tanlang.",
       "step1": "Sessiyani tanlang",
       "step2": "Davomiylikni tanlang",
       "lengthTitle": "{name}: qancha vaqt?",
@@ -532,10 +532,11 @@
       "remove": "Olib tashlash: {name}",
       "clear": "Qaytadan",
       "total": "Jami",
-      "next": "Keyingisi: sana va tafsilotlar",
-      "nextHint": "Saytda hech narsa to'lanmaydi. 24 soat ichida tasdiqlayman.",
+      "next": "Bo'sh kunlarni ko'rish",
       "help": "Ikkilanyapsizmi? Mendan so'rang",
-      "albumsTitle": "Portfoliodan"
+      "albumsTitle": "Portfoliodan",
+      "albumsPrev": "Oldingi albomlar",
+      "albumsNext": "Yana albomlar"
     },
     "drive": {
       "title": "Suratlaringizni saqlang",
@@ -574,6 +575,7 @@
       "title": "Galereyangizni toping",
       "body": "Ismingizni, keyin men yuborgan kodni kiriting.",
       "search": "Ismingiz yoki galereya nomi",
+      "placeholder": "Ism yoki galereya",
       "none": "Bu nomdagi galereya ro'yxatda yo'q. Agar sizga havola yuborgan bo'lsam, o'shani oching.",
       "more": "Yana {n} ta. Qidiruvni toraytirish uchun yozishda davom eting."
     }

@@ -66,6 +66,7 @@ export default function UploadPanel({
   pending,
   worker,
   sets = [],
+  workerHelp = true,
 }: {
   galleryId: string;
   /** The gallery has a storage folder of its own. */
@@ -77,6 +78,12 @@ export default function UploadPanel({
   worker: WorkerState | null;
   /** The gallery's sets: files land in the one open below. */
   sets?: GallerySet[];
+  /**
+   * The line under "Worker off" saying how to start it. The About me page
+   * leaves it out (Marshall, 2026-12-26): the status stays, and a drop with
+   * the worker off still says what to do, where it happens.
+   */
+  workerHelp?: boolean;
 }) {
   const { t, locale } = useT();
   const router = useRouter();
@@ -270,7 +277,7 @@ export default function UploadPanel({
         </div>
       )}
 
-      {workerOff && (
+      {workerOff && workerHelp && (
         <p className="mt-3 max-w-prose text-sm text-muted-foreground">
           {t("upload.workerOffHint")}{" "}
           <code className="whitespace-nowrap rounded bg-foreground/6 px-1.5 py-0.5 text-[13px]">pnpm worker</code>

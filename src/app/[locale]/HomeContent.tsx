@@ -9,10 +9,12 @@
 //   left    the platform card and the Online Studio button (sticky)
 //   middle  "Find your gallery" (FindGallery), the headline, the session
 //           cards, the lengths of the chosen one, a row of albums
-//   right   the summary (total, next free days, the next step), then the
-//           private-gallery door (sticky)
+//   right   the summary (total and the next step) (sticky)
 // A phone gets one column: Find your gallery, headline, sessions, lengths,
-// summary, private gallery, albums, platform card.
+// summary, albums, platform card.
+//
+// 2026-12-26: the private-gallery card on the right is gone (Find your
+// gallery does its job), and so are the summary's next free days.
 //
 // 2026-12-15: the steps ("Step 1 of 3" and its line, top left; a row of three
 // on a phone) are gone, at Marshall's request, and "Back up your photos" is
@@ -34,7 +36,6 @@ import StickyHeader from "@/src/components/common/StickyHeader";
 import GalleryPickerSheet from "@/src/components/common/GalleryPickerSheet";
 import PlatformCard from "@/src/components/home/PlatformCard";
 import FindGallery from "@/src/components/home/FindGallery";
-import { PrivateGalleryCard } from "@/src/components/profile/RailCards";
 import {
   AlbumCards,
   LengthPicker,
@@ -57,13 +58,10 @@ export default function HomeContent({
   albums,
   galleries,
   sessions,
-  freeDays,
 }: {
   albums: AlbumData[];
   galleries: GalleryListing[];
   sessions: PlanSession[];
-  /** The next free days, ISO, earliest first. */
-  freeDays: string[];
 }) {
   const { t, locale } = useT();
   const [privateOpen, setPrivateOpen] = useState(false);
@@ -104,9 +102,8 @@ export default function HomeContent({
       <StickyHeader title="saycheeeeeze" fadeOver={120} variant="wordmark" />
       <h1 className="sr-only">{`${t("profile.name")}, ${t("about.heroTitle")}`}</h1>
 
-      {/* One grid, placed by hand from 1280px so the summary and the private
-          door are rendered once: after the lengths on a phone, in the right
-          column on a computer. */}
+      {/* One grid, placed by hand from 1280px so the summary is rendered once:
+          after the lengths on a phone, in the right column on a computer. */}
       <main
         className="mx-auto grid max-w-[1920px] grid-cols-1 gap-6 px-4 pb-32 xl:grid-cols-[240px_minmax(0,1fr)_300px] xl:grid-rows-[auto_1fr] xl:gap-x-6 xl:gap-y-8"
         style={{ paddingTop: "calc(3rem + env(safe-area-inset-top))" }}
@@ -119,12 +116,13 @@ export default function HomeContent({
           {/* 8px down, level with the side columns (they stick at 3.5rem). */}
           <FindGallery className="mt-2" galleries={galleries} onShowAll={() => setPrivateOpen(true)} />
 
-          <header className="flex flex-col gap-2 pt-2 sm:pt-4">
+          {/* Room above (2026-12-26): it starts a new part of the page. */}
+          <header className="flex flex-col gap-2 pt-8 sm:pt-12">
             <p className="text-[13px] font-semibold text-accent-warm">{t("home.plan.kicker")}</p>
             <p className="text-[34px] font-extrabold uppercase leading-[0.95] tracking-[-0.02em] sm:text-5xl xl:text-[56px]">
               {t("home.plan.title")}
             </p>
-            <p className="max-w-xl text-pretty text-[14px] leading-relaxed text-muted-foreground sm:text-[15px]">
+            <p className="max-w-xl text-pretty font-serif text-[16px] italic leading-snug text-muted-foreground sm:text-[17px]">
               {t("home.plan.subtitle")}
             </p>
           </header>
@@ -149,8 +147,7 @@ export default function HomeContent({
           aria-label={t("home.plan.summaryTitle")}
           className={`flex flex-col gap-4 xl:col-start-3 xl:row-span-2 xl:row-start-1 ${STICKY}`}
         >
-          <PlanSummary sessions={sessions} choice={choice} freeDays={freeDays} onClear={clear} />
-          <PrivateGalleryCard onOpen={() => setPrivateOpen(true)} />
+          <PlanSummary sessions={sessions} choice={choice} onClear={clear} />
         </aside>
 
         <div className="flex min-w-0 flex-col gap-6 xl:col-start-2 xl:row-start-2">

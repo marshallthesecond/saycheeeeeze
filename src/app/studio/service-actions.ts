@@ -31,6 +31,7 @@ import {
   type ServiceContent,
 } from "@/src/lib/service-content";
 import { servicePlace } from "@/src/lib/placements";
+import { CARD_EXTRA } from "@/src/lib/home-card";
 import { servicesData } from "@/src/lib/services";
 import type { Json } from "@/src/lib/database.types";
 
@@ -121,6 +122,13 @@ export async function publishService(slug: string, rev: number): Promise<Service
   const cover = row.draft.cover.path;
   if (cover !== contentFromCode(code).cover.path && !(await isPublicAlbumPhoto(session, cover))) {
     return { error: "coverNotPublic", problems: [{ where: "cover", code: "cover" }] };
+  }
+  // The same for the Home card's other photos, the ones its style shows.
+  const card = row.draft.card;
+  for (const path of card.photos.slice(0, CARD_EXTRA[card.style])) {
+    if (!(await isPublicAlbumPhoto(session, path))) {
+      return { error: "cardNotPublic", problems: [{ where: "card", code: "card" }] };
+    }
   }
 
   const supabase = await studioSupabase();
