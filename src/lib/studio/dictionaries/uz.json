@@ -668,10 +668,6 @@
       "add": "Rasm qo'shish",
       "count": "{n} / {max}",
       "full": "{max} / {max}, bu eng ko'pi",
-      "focus": "{n}-rasmning fokus nuqtasi",
-      "focusHint": "Yuzingiz turgan joyga bosing. Ikkala kesim ham shu nuqtani ko'rsatib turadi.",
-      "phone": "Telefon",
-      "computer": "Kompyuter",
       "earlier": "Oldinga",
       "later": "Keyinga",
       "remove": "Olib tashlash",
@@ -680,7 +676,16 @@
       "save": "Saqlash",
       "saving": "Saqlanmoqda…",
       "saved": "Saqlandi. \"Men haqimda\" sahifasida endi shular ko'rinadi.",
-      "savedEmpty": "Saqlandi. \"Men haqimda\" sahifasida yana o'rnatilgan rasmlar ko'rinadi."
+      "savedEmpty": "Saqlandi. \"Men haqimda\" sahifasida yana o'rnatilgan rasmlar ko'rinadi.",
+      "of": "{total} tadan {n}-rasm",
+      "frame": "{n}-rasm kadri",
+      "stageHint": "Ramkaga nima tushishini tanlash uchun suratni suring. Telefon va kompyuterda kadr bir xil.",
+      "fits": "Bu surat ramkaga to'liq sig'adi, surish shart emas.",
+      "recentre": "Markazga",
+      "preview": "Ko'rib chiqish",
+      "stop": "To'xtatish",
+      "playing": "Tashrif buyuruvchilar ko'rganidek almashmoqda. To'xtatish uchun suratga bosing.",
+      "onStage": "{n}-rasm, hozir ramkada"
     },
     "pick": {
       "title": "Rasm qo'shish",
@@ -701,10 +706,10 @@
       "setUpHint": "Ular uchun \"Men haqimda\" albomini yaratadi. U e'lon qilinmagan holda qoladi.",
       "albumTitle": "Men haqimda",
       "published": "\"Men haqimda\" albomi e'lon qilingan, shuning uchun bu suratlar portfoliongizda ham bor. Faqat shu yerda qolishi uchun albomni e'londan olib qo'ying.",
-      "inAlbum": "\"Men haqimda\" albomida",
+      "inAlbum": "\"Men haqimda\" albomidan",
       "add": "Qo'shish",
-      "inUse": "Qo'shilgan",
-      "openAlbum": "\"Men haqimda\" albomini ochish"
+      "openAlbum": "\"Men haqimda\" albomini ochish",
+      "allAdded": "Bu albomdagi barcha suratlar allaqachon profil rasmlarida."
     },
     "errors": {
       "failed": "Nimadir xato ketdi. Qaytadan urinib ko'ring.",
