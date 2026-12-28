@@ -4,17 +4,18 @@
 // section is read from the address; everything around it renders on the
 // server.
 //
-// Galleries, Services, About me and Uploads today. Bookings and Settings are
-// added to ITEMS as each is built, and nothing else here changes.
+// Galleries, Services, About me, Reviews (2026-12-28) and Uploads today.
+// Bookings and Settings are added to ITEMS as each is built, and nothing else
+// here changes.
 //
 // Two looks: a list with names in the sidebar, icons only in the phone's top
 // bar.
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CloudUpload, Images, Tags, UserRound, type LucideIcon } from "lucide-react";
+import { CloudUpload, Images, MessagesSquare, Tags, UserRound, type LucideIcon } from "lucide-react";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
-import { STUDIO_ABOUT, STUDIO_HOME, STUDIO_SERVICES, STUDIO_UPLOADS } from "@/src/lib/studio/config";
+import { STUDIO_ABOUT, STUDIO_HOME, STUDIO_REVIEWS, STUDIO_SERVICES, STUDIO_UPLOADS } from "@/src/lib/studio/config";
 
 interface Item {
   href: string;
@@ -45,6 +46,12 @@ const ITEMS: Item[] = [
     matches: (p) => p === STUDIO_ABOUT,
   },
   {
+    href: STUDIO_REVIEWS,
+    label: "nav.reviews",
+    Icon: MessagesSquare,
+    matches: (p) => p === STUDIO_REVIEWS,
+  },
+  {
     href: STUDIO_UPLOADS,
     label: "nav.uploads",
     Icon: CloudUpload,
@@ -59,7 +66,7 @@ export default function StudioNav({ className = "", compact = false }: { classNa
   if (compact) {
     return (
       <nav aria-label={t("brand")} className={className}>
-        <ul className="flex items-center gap-0.5 max-[400px]:gap-0">
+        <ul className="flex items-center gap-0.5 max-[440px]:gap-0">
           {ITEMS.map(({ href, label, Icon, matches }) => {
             const active = matches(pathname);
             return (
@@ -69,9 +76,9 @@ export default function StudioNav({ className = "", compact = false }: { classNa
                   aria-label={t(label)}
                   title={t(label)}
                   aria-current={active ? "page" : undefined}
-                  // A step smaller under 400px: four sections, the languages
-                  // and Sign out share the bar with the name.
-                  className={`inline-flex size-9 items-center justify-center rounded-md transition max-[400px]:size-8 ${
+                  // Smaller under 440px: five sections, the languages and
+                  // Sign out share the bar with the name.
+                  className={`inline-flex size-9 items-center justify-center rounded-md transition max-[440px]:size-[30px] max-[359px]:size-7 ${
                     active
                       ? "bg-foreground/8 text-foreground"
                       : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground"

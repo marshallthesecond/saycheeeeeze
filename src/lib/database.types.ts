@@ -788,6 +788,170 @@ export type Database = {
           },
         ]
       }
+      comments: {
+        Row: {
+          account_id: string
+          author_name: string
+          body: string
+          created_at: string
+          gallery_id: string
+          hidden: boolean
+          id: string
+          ip_hash: string
+          locale: string
+          owner_hash: string
+          photo_id: string | null
+          replied_at: string | null
+          reply: string | null
+        }
+        Insert: {
+          account_id: string
+          author_name: string
+          body: string
+          created_at?: string
+          gallery_id: string
+          hidden?: boolean
+          id?: string
+          ip_hash: string
+          locale?: string
+          owner_hash: string
+          photo_id?: string | null
+          replied_at?: string | null
+          reply?: string | null
+        }
+        Update: {
+          account_id?: string
+          author_name?: string
+          body?: string
+          created_at?: string
+          gallery_id?: string
+          hidden?: boolean
+          id?: string
+          ip_hash?: string
+          locale?: string
+          owner_hash?: string
+          photo_id?: string | null
+          replied_at?: string | null
+          reply?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comments_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comments_gallery_id_fkey"
+            columns: ["gallery_id"]
+            isOneToOne: false
+            referencedRelation: "galleries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comments_photo_id_fkey"
+            columns: ["photo_id"]
+            isOneToOne: false
+            referencedRelation: "photos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feedback_writes: {
+        Row: {
+          created_at: string
+          key: string
+        }
+        Insert: {
+          created_at?: string
+          key: string
+        }
+        Update: {
+          created_at?: string
+          key?: string
+        }
+        Relationships: []
+      }
+      reviews: {
+        Row: {
+          account_id: string
+          author_name: string
+          body: string
+          created_at: string
+          gallery_id: string | null
+          gallery_title: string
+          hidden: boolean
+          id: string
+          locale: string
+          photo_id: string | null
+          pinned: boolean
+          rating: number
+          replied_at: string | null
+          reply: string | null
+          shown: boolean
+          updated_at: string
+        }
+        Insert: {
+          account_id: string
+          author_name: string
+          body: string
+          created_at?: string
+          gallery_id?: string | null
+          gallery_title?: string
+          hidden?: boolean
+          id?: string
+          locale?: string
+          photo_id?: string | null
+          pinned?: boolean
+          rating: number
+          replied_at?: string | null
+          reply?: string | null
+          shown?: boolean
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          author_name?: string
+          body?: string
+          created_at?: string
+          gallery_id?: string | null
+          gallery_title?: string
+          hidden?: boolean
+          id?: string
+          locale?: string
+          photo_id?: string | null
+          pinned?: boolean
+          rating?: number
+          replied_at?: string | null
+          reply?: string | null
+          shown?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_gallery_id_fkey"
+            columns: ["gallery_id"]
+            isOneToOne: true
+            referencedRelation: "galleries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_photo_id_fkey"
+            columns: ["photo_id"]
+            isOneToOne: false
+            referencedRelation: "photos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reserved_usernames: {
         Row: {
           username: string
@@ -1047,8 +1211,38 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      album_comments: {
+        Args: { p_slug: string }
+        Returns: {
+          author_name: string
+          body: string
+          created_at: string
+          id: string
+          photo_id: string | null
+          replied_at: string | null
+          reply: string | null
+        }[]
+      }
+      client_review: { Args: { p_gallery: string }; Returns: Json }
+      delete_client_review: { Args: { p_gallery: string }; Returns: boolean }
+      delete_own_comment: {
+        Args: { p_id: string; p_owner_hash: string }
+        Returns: boolean
+      }
       expire_stale_holds: { Args: never; Returns: number }
       my_account_ids: { Args: never; Returns: string[] }
+      post_comment: {
+        Args: {
+          p_body: string
+          p_ip_hash: string
+          p_locale: string
+          p_name: string
+          p_owner_hash: string
+          p_photo: string | null
+          p_slug: string
+        }
+        Returns: Json
+      }
       profile_pictures: {
         Args: never
         Returns: {
@@ -1063,9 +1257,92 @@ export type Database = {
         Args: { older_than?: unknown }
         Returns: number
       }
+      save_client_review: {
+        Args: {
+          p_body: string
+          p_gallery: string
+          p_locale: string
+          p_name: string
+          p_photo: string | null
+          p_rating: number
+          p_shown: boolean
+        }
+        Returns: Json
+      }
+      site_reviews: {
+        Args: never
+        Returns: {
+          account_id: string
+          author_name: string
+          body: string
+          created_at: string
+          id: string
+          locale: string
+          photo: Json | null
+          pinned: boolean
+          rating: number
+          replied_at: string | null
+          reply: string | null
+        }[]
+      }
       studio_cancel_uploads: {
         Args: { p_batch_id: string; p_upload_ids?: string[] }
         Returns: number
+      }
+      studio_comments: {
+        Args: { p_account: string }
+        Returns: {
+          author_name: string
+          body: string
+          created_at: string
+          gallery_id: string
+          gallery_slug: string
+          gallery_title: string
+          hidden: boolean
+          id: string
+          locale: string
+          photo: Json | null
+          photo_id: string | null
+          replied_at: string | null
+          reply: string | null
+        }[]
+      }
+      studio_delete_comment: {
+        Args: { p_account: string; p_id: string }
+        Returns: undefined
+      }
+      studio_delete_review: {
+        Args: { p_account: string; p_id: string }
+        Returns: undefined
+      }
+      studio_reviews: {
+        Args: { p_account: string }
+        Returns: {
+          author_name: string
+          body: string
+          created_at: string
+          gallery_id: string | null
+          gallery_slug: string | null
+          gallery_title: string
+          hidden: boolean
+          id: string
+          locale: string
+          photo: Json | null
+          pinned: boolean
+          rating: number
+          replied_at: string | null
+          reply: string | null
+          shown: boolean
+          updated_at: string
+        }[]
+      }
+      studio_set_comment: {
+        Args: { p_account: string; p_id: string; p_patch: Json }
+        Returns: undefined
+      }
+      studio_set_review: {
+        Args: { p_account: string; p_id: string; p_patch: Json }
+        Returns: undefined
       }
       studio_create_gallery: {
         Args: {

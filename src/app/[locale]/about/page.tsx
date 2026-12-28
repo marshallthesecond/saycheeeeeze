@@ -26,6 +26,7 @@ import {
 import { bunnyUrl } from "@/src/lib/bunny-url";
 import { BEST_PICKS_PLACE, servicePlace } from "@/src/lib/placements";
 import { getGalleryIndex } from "@/src/lib/client-galleries";
+import { getSiteReviews } from "@/src/lib/feedback";
 import { sessionPicturePaths, sessionPicturesFor, sessionSummaries } from "@/src/lib/session-summaries";
 import { formatSom } from "@/src/lib/packages";
 import { entryPackage, getServiceBySlug, offeredPackages, pickLocale } from "@/src/lib/services";
@@ -97,7 +98,7 @@ export default async function AboutPage({
   // derivative URLs in the first render payload.
   // The services first, so their covers are resolved with the rest.
   const services = getLiveServices();
-  const [albums, portfolio, photoIndex, liveServices, galleries, placements, profilePictures] = await Promise.all([
+  const [albums, portfolio, photoIndex, liveServices, galleries, placements, profilePictures, reviews] = await Promise.all([
     getAllAlbums(),
     getPortfolioPhotos(),
     services.then((live) =>
@@ -107,6 +108,7 @@ export default async function AboutPage({
     getGalleryIndex(),
     getPlacements(),
     getProfilePictures(),
+    getSiteReviews(),
   ]);
 
   // The Studio's titles, prices and covers; a service turned off is not
@@ -216,6 +218,7 @@ export default async function AboutPage({
         thumbhash: photo.thumbhash,
         position,
       }))}
+      reviews={reviews}
     />
   );
 }

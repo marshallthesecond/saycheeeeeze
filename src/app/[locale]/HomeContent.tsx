@@ -16,6 +16,8 @@
 // 2026-12-26: the private-gallery card on the right is gone (Find your
 // gallery does its job), and so are the summary's next free days.
 //
+// 2026-12-28: "Kind words", a row of clients' reviews, under the albums.
+//
 // 2026-12-15: the steps ("Step 1 of 3" and its line, top left; a row of three
 // on a phone) are gone, at Marshall's request, and "Back up your photos" is
 // new above the headline: a design test, nothing is uploaded (PhotoDrive.tsx).
@@ -44,8 +46,10 @@ import {
   chosenParts,
   type PlanChoice,
 } from "@/src/components/home/ShootPlanner";
+import ReviewsRow from "@/src/components/reviews/ReviewsRow";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
 import type { AlbumData } from "@/src/lib/albums";
+import type { ReviewView } from "@/src/lib/feedback-shared";
 import type { GalleryListing } from "@/src/lib/client-galleries";
 import type { PlanSession } from "@/src/lib/shoot-plan";
 
@@ -58,10 +62,13 @@ export default function HomeContent({
   albums,
   galleries,
   sessions,
+  reviews,
 }: {
   albums: AlbumData[];
   galleries: GalleryListing[];
   sessions: PlanSession[];
+  /** Clients' reviews: a row of them under the albums (2026-12-28). */
+  reviews: ReviewView[];
 }) {
   const { t, locale } = useT();
   const [privateOpen, setPrivateOpen] = useState(false);
@@ -152,6 +159,7 @@ export default function HomeContent({
 
         <div className="flex min-w-0 flex-col gap-6 xl:col-start-2 xl:row-start-2">
           <AlbumCards albums={albums} />
+          <ReviewsRow reviews={reviews} />
           <PlatformCard className="xl:hidden" />
         </div>
       </main>

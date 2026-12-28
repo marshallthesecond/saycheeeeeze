@@ -99,15 +99,17 @@ export default function StudioShell({
       <div className="min-w-0">
         {/* Top bar, below 1024px. */}
         <header
-          className="sticky top-0 z-30 flex h-12 items-center justify-between gap-3 border-b border-border bg-background px-4 max-[400px]:gap-2
+          className="sticky top-0 z-30 flex h-12 items-center justify-between gap-3 border-b border-border bg-background px-4 max-[440px]:gap-1.5 max-[440px]:px-3
             pt-[env(safe-area-inset-top)] lg:hidden"
         >
           <p className="min-w-0 truncate text-sm">
             <span className="font-semibold">{labels.brand}</span>
-            {/* Under 440px only "Studio" fits beside the bar's buttons. */}
+            {/* Under 440px only "Studio" fits beside the bar's buttons, and
+                with five sections (2026-12-28) only with the buttons a step
+                smaller (two steps under 360px). */}
             <span className="ml-2 text-muted-foreground max-[440px]:hidden">{accountName}</span>
           </p>
-          <div className="flex shrink-0 items-center gap-1 max-[400px]:gap-0.5">
+          <div className="flex shrink-0 items-center gap-1 max-[440px]:gap-0.5">
             <StudioNav compact />
             <LocaleSwitch active={locale} label={labels.language} />
             <form action={signOut}>
@@ -115,7 +117,7 @@ export default function StudioShell({
                 type="submit"
                 aria-label={labels.signOut}
                 title={labels.signOut}
-                className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-foreground/8 hover:text-foreground max-[400px]:size-8"
+                className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-foreground/8 hover:text-foreground max-[440px]:size-[30px] max-[359px]:size-7"
               >
                 <LogOut aria-hidden className="size-4" />
               </button>

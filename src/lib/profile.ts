@@ -33,6 +33,14 @@ export const PROFILE = {
     { label: "Pixieset", href: "https://pixies.et/LTdEhFHc" },
   ] satisfies SocialLink[],
 
+  /**
+   * The Google Business Profile's "write a review" link (in the profile:
+   * Ask for reviews, Share review form). A client who has just left a review
+   * in their gallery is offered it, with their words copied. Empty: not offered.
+   * Set NEXT_PUBLIC_GOOGLE_REVIEW_URL in Vercel and redeploy.
+   */
+  googleReview: process.env.NEXT_PUBLIC_GOOGLE_REVIEW_URL ?? "",
+
   /** Keys into `profile.tags.*`. */
   specialties: ["portraits", "graduation", "fashion"] as const,
 

@@ -78,5 +78,7 @@ export default async function AlbumPage({
   // `photos` array.
   const photos = await getAlbumPhotos(album);
 
-  return <AlbumView album={{ ...album, photos }} />;
+  // Comments (2026-12-28): loaded by the page in the browser, so this page
+  // stays built once and cached.
+  return <AlbumView album={{ ...album, photos }} comments />;
 }

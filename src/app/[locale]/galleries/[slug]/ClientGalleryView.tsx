@@ -19,6 +19,8 @@ import type { AlbumData, AlbumPhoto } from "@/src/lib/albums";
 import type { DownloadTier } from "@/src/lib/ladder";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
 import { parseMark, type PhotoMark } from "@/src/lib/photo-marks";
+import type { ClientReviewView } from "@/src/lib/feedback-shared";
+import ReviewSection from "@/src/components/reviews/ReviewSection";
 
 /** Re-sign once we're within this many seconds of the deadline. */
 const REFRESH_MARGIN_SECONDS = 15 * 60;
@@ -41,6 +43,10 @@ interface Props {
   /** Straight through to AlbumView; this shell owns no download policy. */
   downloadTiers: DownloadTier[];
   downloadEnabled: boolean;
+  /** A private gallery: "Leave a review" under the photos (2026-12-28). */
+  reviewable?: boolean;
+  /** The review already left here, if any. */
+  review?: ClientReviewView | null;
 }
 
 export default function ClientGalleryView({
@@ -50,6 +56,8 @@ export default function ClientGalleryView({
   clientNote,
   downloadTiers,
   downloadEnabled,
+  reviewable = false,
+  review = null,
 }: Props) {
   const { t } = useT();
   const [photos, setPhotos] = useState(album.photos);
@@ -177,6 +185,7 @@ export default function ClientGalleryView({
       // t() returns the key itself when it is missing, which would print
       // "gallery.markHint" under the filter.
       markHint={markHint === "gallery.markHint" ? null : markHint}
+      afterPhotos={reviewable ? <ReviewSection slug={slug} photos={photos} initial={review} /> : null}
     />
   );
 }

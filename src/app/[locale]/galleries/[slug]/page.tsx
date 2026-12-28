@@ -13,6 +13,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { getAlbumMadeFromClientGallery, getClientGallery, getGalleryContent } from "@/src/lib/client-galleries";
 import { accessCookieName, verifyAccessCookie } from "@/src/lib/gallery-access";
+import { getClientReview } from "@/src/lib/feedback";
 import ClientGalleryView from "./ClientGalleryView";
 import GalleryGate from "./GalleryGate";
 
@@ -87,8 +88,13 @@ export default async function ClientGalleryPage({
     }
   }
 
-  const { photos, cover, coverLadder, coverThumbhash, signedUntil, sets } =
-    await getGalleryContent(gallery);
+  // A private gallery's client can leave a review under the photos
+  // (2026-12-28). A public one has no passkey, so no way to know who writes.
+  const reviewable = gallery.visibility === "private";
+  const [{ photos, cover, coverLadder, coverThumbhash, signedUntil, sets }, review] = await Promise.all([
+    getGalleryContent(gallery),
+    reviewable ? getClientReview(gallery.id) : Promise.resolve(null),
+  ]);
 
   return (
     <ClientGalleryView
@@ -97,6 +103,8 @@ export default async function ClientGalleryPage({
       clientNote={gallery.clientNote}
       downloadTiers={gallery.downloadTiers}
       downloadEnabled={gallery.downloadEnabled}
+      reviewable={reviewable}
+      review={review}
       album={{
         slug: gallery.slug,
         title: gallery.title,

@@ -10,7 +10,7 @@ import {
 } from "react";
 import Image from "next/image";
 import {
-  X, ChevronLeft, ChevronRight, Download, Share2, Check, Link2, ChevronDown,
+  X, ChevronLeft, ChevronRight, Download, Share2, Check, Link2, ChevronDown, MessageCircle,
 } from "lucide-react";
 import {
   downloadName,
@@ -81,6 +81,20 @@ interface LightboxProps {
   onMark?: (photoId: string, next: PhotoMark | null) => void;
   markBusy?: boolean;
   tx?: (key: string, fallback: string) => string;
+  /**
+   * Comments on the photograph on screen (portfolio albums, 2026-12-28): a
+   * button with the count in the toolbar, and the panel it opens, beside the
+   * photo from 1024px and under it on a phone. Omit it and there is neither.
+   */
+  comments?: {
+    count: number;
+    open: boolean;
+    onToggle: () => void;
+    /** "Comments", for the button. */
+    label: string;
+    /** The panel, rendered while open. */
+    panel: React.ReactNode;
+  };
 }
 
 // Subscribes to the OS reduced-motion setting. Defined outside the component
@@ -160,6 +174,7 @@ export default function Lightbox({
   onMark,
   markBusy = false,
   tx,
+  comments,
 }: LightboxProps) {
   const photo = photos[index];
 
@@ -249,16 +264,25 @@ export default function Lightbox({
     synced.current = { pos: view.pos, epoch: view.epoch };
   });
 
-  // Keyboard navigation
+  // Keyboard navigation. Not while typing a comment: the arrows move the
+  // caret there, and Escape closes the comments before the photograph.
+  const commentsOpen = comments?.open ?? false;
+  const toggleComments = comments?.onToggle;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      const typing = e.target instanceof Element && e.target.closest("input, textarea, [contenteditable]");
+      if (e.key === "Escape") {
+        if (commentsOpen && toggleComments) toggleComments();
+        else onClose();
+        return;
+      }
+      if (typing) return;
       if (e.key === "ArrowLeft") step(-1);
       if (e.key === "ArrowRight") step(1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, step]);
+  }, [onClose, step, commentsOpen, toggleComments]);
 
   // Lock the page behind, and switch off the browser's pull-to-refresh while a
   // photograph is open: a swipe here must never reload the gallery.
@@ -473,7 +497,9 @@ export default function Lightbox({
       ref={rootRef}
       // `group`: the bars fade while the photograph is being lifted away, which
       // is switched by a data attribute so it costs no render.
-      className="group fixed inset-0 z-50 flex flex-col overflow-hidden"
+      // A column (bar, photo, hint), and beside it from 1024px, or under it
+      // on a phone, the comments while they are open.
+      className="group fixed inset-0 z-50 flex flex-col overflow-hidden lg:flex-row"
       style={{
         backgroundColor: BACKDROP,
         paddingTop: "env(safe-area-inset-top)",
@@ -483,6 +509,9 @@ export default function Lightbox({
       }}
       onClick={onClose}
     >
+      {/* overflow-hidden: the photographs either side of this one sit on the
+          strip beyond its edges, and must not show over the comments. */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       {/* Top bar: counter + actions */}
       <div
         // flex-wrap so the marking row above can claim a full line of its own;
@@ -518,6 +547,21 @@ export default function Lightbox({
         </div>
 
         <div className="flex items-center gap-0.5">
+          {comments && (
+            <button
+              onClick={comments.onToggle}
+              aria-pressed={comments.open}
+              aria-label={comments.count > 0 ? `${comments.label}, ${comments.count}` : comments.label}
+              title={comments.label}
+              // chipClass's look, but as wide as the count needs.
+              className={`flex h-9 min-w-9 items-center justify-center gap-1 px-1.5 transition hover:text-white active:scale-90 ${
+                comments.open ? "text-white" : "text-white/75"
+              }`}
+            >
+              <MessageCircle className={`h-4 w-4 ${comments.open ? "fill-current" : ""}`} aria-hidden />
+              {comments.count > 0 && <span className="text-[12px] font-semibold tabular-nums">{comments.count}</span>}
+            </button>
+          )}
           {onToggleSelect && (
             <button
               onClick={() => onToggleSelect(photo.src)}
@@ -706,9 +750,12 @@ export default function Lightbox({
         </div>
       </div>
 
-      {/* Footer hint + toast */}
+      {/* Footer hint + toast. With the comments open under the photo on a
+          phone, the hint gives them its room. */}
       <div
-        className="flex shrink-0 flex-col items-center gap-2 py-4 transition-opacity duration-150 group-data-[lifting]:opacity-0"
+        className={`flex shrink-0 flex-col items-center gap-2 py-4 transition-opacity duration-150 group-data-[lifting]:opacity-0 ${
+          comments?.open && !toast ? "max-lg:hidden" : ""
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {toast ? (
@@ -719,6 +766,9 @@ export default function Lightbox({
           <p className="text-[10px] text-white/30 sm:hidden">{hint}</p>
         )}
       </div>
+      </div>
+
+      {comments?.open && comments.panel}
     </div>
   );
 }

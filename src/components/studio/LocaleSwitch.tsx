@@ -20,7 +20,7 @@ export default function LocaleSwitch({ active, label }: { active: Locale; label:
           title={localeNames[loc]}
           aria-current={loc === active ? "true" : undefined}
           // Narrower under 400px, where the phone's top bar is short of room.
-          className={`h-8 min-w-9 rounded-md px-2 text-xs font-semibold transition max-[400px]:min-w-8 max-[400px]:px-1.5 ${
+          className={`h-8 min-w-9 rounded-md px-2 text-xs font-semibold transition max-[440px]:min-w-[30px] max-[440px]:px-1 max-[359px]:min-w-7 max-[359px]:px-0.5 ${
             loc === active
               ? "bg-foreground text-background"
               : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
