@@ -25,8 +25,8 @@
 // in globals.css is gone). The cards keep their colour.
 //
 // A section appears only when it has something true to say. "My story" stays
-// hidden until aboutPage.story is written in the dictionaries; client quotes
-// stay hidden until testimonials.ts holds real ones.
+// hidden until aboutPage.story is written in the dictionaries; "Kind words"
+// until a client leaves a review under their gallery (2026-12-28).
 
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
@@ -40,10 +40,11 @@ import PortraitsPitch, { type PortraitsPitchData } from "@/src/components/home/P
 import PortfolioPanel from "@/src/components/profile/PortfolioPanel";
 import ProfilePanel from "@/src/components/profile/ProfilePanel";
 import type { ProfileImage } from "@/src/components/common/ProfilePhotos";
-import { CARD, CARD_TITLE, PHONE_SECTION_TITLE, SessionsList } from "@/src/components/profile/RailCards";
+import { CARD, PHONE_SECTION_TITLE, SessionsList } from "@/src/components/profile/RailCards";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
 import { PROFILE } from "@/src/lib/profile";
-import { testimonials } from "@/src/lib/testimonials";
+import ReviewsList from "@/src/components/reviews/ReviewsList";
+import type { ReviewView } from "@/src/lib/feedback-shared";
 import type { AlbumData, AlbumPhoto } from "@/src/lib/albums";
 import type { GalleryListing } from "@/src/lib/client-galleries";
 import type { SessionSummary } from "@/src/lib/session-summaries";
@@ -78,6 +79,7 @@ export default function AboutContent({
   shelf,
   pitch,
   portraits,
+  reviews,
 }: {
   work: WorkPreview;
   albums: AlbumData[];
@@ -92,6 +94,8 @@ export default function AboutContent({
   pitch: PortraitsPitchData | null;
   /** The profile pictures chosen in the Studio. Empty: the ones in the code. */
   portraits: ProfileImage[];
+  /** Clients' reviews, pinned first, then newest. */
+  reviews: ReviewView[];
 }) {
   const { t, locale } = useT();
   const [door, setDoor] = useState<Door | null>(null);
@@ -241,19 +245,17 @@ export default function AboutContent({
             <GalleryStack albums={albums} onPrivate={openPrivate} />
           </div>
 
-          {testimonials.length > 0 && (
-            <section aria-labelledby="words-h" className={`${CARD} flex flex-col gap-3`}>
-              <h2 id="words-h" className={CARD_TITLE}>{t("about.testimonials")}</h2>
-              {testimonials.map((q, i) => (
-                <figure key={i} className="flex flex-col gap-2">
-                  <blockquote className="text-[13.5px] leading-relaxed">&ldquo;{q.quote}&rdquo;</blockquote>
-                  <figcaption className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
-                    {q.name} · {q.context}
-                  </figcaption>
-                </figure>
-              ))}
-            </section>
-          )}
+          {/* Kind words: the reviews clients left under their galleries
+              (2026-12-28; until then testimonials.ts, which stayed empty).
+              As far from booking as the page's sections are from each other:
+              44px on a phone, 32px from 768px (the column's gap is 16px);
+              under the Galleries stack on a computer, as the stack is under
+              booking. */}
+          <ReviewsList
+            reviews={reviews}
+            onOpenPhoto={(photo) => setLightbox({ photos: [photo], index: 0 })}
+            className="mt-7 md:mt-4 xl:mt-2"
+          />
         </aside>
       </div>
 

@@ -36,7 +36,8 @@ export interface AlbumPhoto {
    * on src — quietly loses its selection across a refresh. Anything that has to
    * survive that, like a client's mark, is keyed on this.
    *
-   * Optional because portfolio albums have never needed it.
+   * Optional: an album page has it (comments are keyed on it, 2026-12-28),
+   * the card grids and the portfolio do not need it.
    */
   id?: string;
   alt?: string;
@@ -218,6 +219,15 @@ function toPhoto(p: PhotoRow): AlbumPhoto {
 }
 
 /**
+ * A photo row handed over as JSON by a database function (site_reviews), as
+ * the site shows it, with its id.
+ */
+export function photoFromRow(row: unknown): AlbumPhoto & { id: string } {
+  const r = row as PhotoRow;
+  return { ...toPhoto(r), id: r.id };
+}
+
+/**
  * `coverRow` is for the CARD GRIDS, which pass `photos: []`.
  *
  * Without it there was nothing to search for the cover, so `coverLadder` came
@@ -261,9 +271,11 @@ function toAlbum(
     coverThumbhash: heroRow?.thumbhash ?? undefined,
     // Sorted above rather than in the query so this doesn't depend on which
     // spelling of the nested-order option your supabase-js minor uses.
+    // With their ids since 2026-12-28: a comment on an album page is about
+    // one photo, by id.
     photos: sets
-      ? ordered.map((p) => ({ ...toPhoto(p), setId: sets.setOf.get(p.id) ?? null }))
-      : ordered.map(toPhoto),
+      ? ordered.map((p) => ({ ...toPhoto(p), id: p.id, setId: sets.setOf.get(p.id) ?? null }))
+      : ordered.map((p) => ({ ...toPhoto(p), id: p.id })),
     photoCount: count ?? photos.length,
     ...(sets ? { sets: sets.sets } : {}),
   };

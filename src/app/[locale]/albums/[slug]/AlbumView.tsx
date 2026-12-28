@@ -27,6 +27,8 @@ import DownloadSheet, { type DownloadChoice } from "@/src/components/common/Down
 import StickyHeader from "@/src/components/common/StickyHeader";
 import PhotoFrame from "@/src/components/common/PhotoFrame";
 import GallerySidebar, { type SidebarLayout } from "./GallerySidebar";
+import { AlbumCommentsSection, PhotoCommentsPanel } from "@/src/components/comments/Comments";
+import { useAlbumComments } from "@/src/components/comments/useAlbumComments";
 import type { AlbumData } from "@/src/lib/albums";
 import { groupBySet, setIndexFromParam, setParam, type GallerySet } from "@/src/lib/gallery-sets";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
@@ -218,6 +220,8 @@ export default function AlbumView({
   onMark,
   markBusy,
   markHint = null,
+  afterPhotos = null,
+  comments = false,
 }: {
   album: AlbumData;
   /**
@@ -252,6 +256,15 @@ export default function AlbumView({
   /** One line under the filter explaining that a mark is a request, not an
    *  action. Worth the space: "Delete" is a frightening word to press. */
   markHint?: string | null;
+  /** Under the photos, before the footer: a private client gallery's
+   *  "Leave a review" (2026-12-28). */
+  afterPhotos?: React.ReactNode;
+  /**
+   * Comments (portfolio albums, 2026-12-28): a button in the photo viewer that
+   * opens the photo's comments, and every comment after the photos, each about
+   * one photo or the whole album.
+   */
+  comments?: boolean;
 }) {
   // Links have to carry the active locale, or the middleware bounces the
   // visitor through a redirect and can land them in the wrong language.
@@ -282,6 +295,9 @@ export default function AlbumView({
   const [requestOpen, setRequestOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [markFilter, setMarkFilter] = useState<MarkFilter>("all");
+  const commentsApi = useAlbumComments(comments ? album.slug : null);
+  const commentsOn = comments && commentsApi.status !== "off";
+  const [commentsOpen, setCommentsOpen] = useState(false);
   const layout = useSyncExternalStore(subscribeLayout, readLayout, (): GridLayout => "masonry");
   const sidebarOpen = useSyncExternalStore(subscribeSidebar, readSidebarOpen, () => true);
   const slideshowTimer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -426,6 +442,35 @@ export default function AlbumView({
   const closeLightbox = useCallback(() => {
     setLightboxIndex(null);
     setIsSlideshow(false);
+    setCommentsOpen(false);
+  }, []);
+
+  /**
+   * A comment's photo, opened with its comments beside it. On a gallery
+   * divided into sets, its set first.
+   */
+  const openPhotoComments = useCallback(
+    (photoId: string) => {
+      let list = setPhotos;
+      if (!list.some((p) => p.id === photoId) && grouped.sets.length > 0) {
+        const at = grouped.sets.findIndex((s) => grouped.photosOf(s.id).some((p) => p.id === photoId));
+        if (at < 0) return;
+        writeSetParam(setParam(at));
+        list = grouped.photosOf(grouped.sets[at].id);
+      }
+      const index = list.findIndex((p) => p.id === photoId);
+      if (index < 0) return;
+      setMarkFilter("all");
+      setIsSlideshow(false);
+      setVisibleCount((c) => Math.max(c, index + 1));
+      setLightboxIndex(index);
+      setCommentsOpen(true);
+    },
+    [setPhotos, grouped],
+  );
+  const toggleComments = useCallback(() => {
+    setIsSlideshow(false);
+    setCommentsOpen((v) => !v);
   }, []);
   const prevPhoto = useCallback(() => {
     setLightboxIndex((i) =>
@@ -877,6 +922,13 @@ export default function AlbumView({
               </button>
             </div>
           )}
+
+          {/* After all the photos: a client gallery's review, an album's
+              comments. */}
+          {afterPhotos}
+          {commentsOn && (
+            <AlbumCommentsSection api={commentsApi} photos={album.photos} onOpenPhoto={openPhotoComments} />
+          )}
         </div>
 
         <GallerySidebar
@@ -1028,6 +1080,23 @@ export default function AlbumView({
               onMark ? (markBusy?.has(filteredPhotos[lightboxIndex].id ?? "") ?? false) : false
             }
             tx={tx}
+            comments={
+              commentsOn && filteredPhotos[lightboxIndex].id
+                ? {
+                    count: commentsApi.byPhoto.get(filteredPhotos[lightboxIndex].id as string)?.length ?? 0,
+                    open: commentsOpen,
+                    onToggle: toggleComments,
+                    label: tx("comments.title", "Comments"),
+                    panel: (
+                      <PhotoCommentsPanel
+                        api={commentsApi}
+                        photoId={filteredPhotos[lightboxIndex].id as string}
+                        onClose={() => setCommentsOpen(false)}
+                      />
+                    ),
+                  }
+                : undefined
+            }
             isSelected={selected.has(filteredPhotos[lightboxIndex].src)}
             onToggleSelect={(src) => {
               setSelectionMode(true);

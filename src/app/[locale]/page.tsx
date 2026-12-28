@@ -15,6 +15,7 @@ import { isLocale, type Locale } from "@/src/lib/i18n/config";
 import { businessSchema, pageMetadata } from "@/src/lib/seo";
 import { getAllAlbums, getPhotosByPaths } from "@/src/lib/albums";
 import { getGalleryIndex } from "@/src/lib/client-galleries";
+import { getSiteReviews } from "@/src/lib/feedback";
 import { planSessions } from "@/src/lib/shoot-plan";
 import { getLiveServices } from "@/src/lib/live-services";
 import { SESSION_PHOTOS } from "./about/photos";
@@ -48,11 +49,12 @@ export default async function HomePage({
 
   // The services first, then their covers' photos, alongside everything else.
   const services = getLiveServices();
-  const [albums, photoIndex, galleries, liveServices] = await Promise.all([
+  const [albums, photoIndex, galleries, liveServices, reviews] = await Promise.all([
     getAllAlbums(),
     services.then((live) => getPhotosByPaths(sessionPicturePaths(live, SESSION_PHOTOS))),
     getGalleryIndex(),
     services,
+    getSiteReviews(),
   ]);
 
   // As the site shows them: the Studio's titles, lengths, prices, covers and
@@ -73,7 +75,7 @@ export default async function HomePage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
       />
-      <HomeContent albums={albums} galleries={galleries} sessions={sessions} />
+      <HomeContent albums={albums} galleries={galleries} sessions={sessions} reviews={reviews} />
     </>
   );
 }

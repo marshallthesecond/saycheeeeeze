@@ -1,5 +1,5 @@
 // The Telegram bot's one endpoint. Two jobs, both of which were promised by
-// the UI and implemented by nothing:
+// the UI and implemented by nothing, and a third added later:
 //
 //   1. Marshall taps Approve / Decline on the booking notification.
 //      /api/booking/route.ts has been sending inline buttons with
@@ -12,6 +12,9 @@
 //      bookings.ts with zero callers, so pressing Start bound nothing and the
 //      client was never messaged — under a button whose own label says
 //      "Tap Start and I'll message you here".
+//
+//   3. (2026-12-28) Marshall taps Hide / Show again under a new review or
+//      comment (src/lib/feedback.ts sends those). Admin only, like 1.
 //
 // SECURITY. This URL is public and unauthenticated by nature, so:
 //
@@ -34,7 +37,9 @@
 // Register it with: node scripts/set-telegram-webhook.mjs
 
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { timingSafeEqual } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { describeSlot } from "@/src/lib/availability";
 import {
@@ -44,11 +49,14 @@ import {
 } from "@/src/lib/bookings";
 import { formatSom, pick } from "@/src/lib/packages";
 import type { Locale } from "@/src/lib/i18n/config";
+import { hideButton, type TelegramButton } from "@/src/lib/admin-telegram";
+import { supabaseAdmin } from "@/src/lib/supabase";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const API = "https://api.telegram.org/bot";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Same escape the notification uses — three characters, HTML.
@@ -139,6 +147,11 @@ async function handleDecision(cq: CallbackQuery): Promise<void> {
   }
 
   const [tag, action, ref] = (cq.data ?? "").split(":");
+  // Hide / Show again under a review or a comment (2026-12-28).
+  if ((tag === "rv" || tag === "cm") && (action === "hide" || action === "show") && ref) {
+    await handleFeedback(cq, tag, action, ref);
+    return;
+  }
   if (tag !== "bk" || (action !== "confirm" && action !== "decline") || !ref) {
     await call("answerCallbackQuery", { callback_query_id: cq.id });
     return;
@@ -230,6 +243,64 @@ async function handleDecision(cq: CallbackQuery): Promise<void> {
   }
 }
 
+// Hide / Show again — a review or a comment
+
+/**
+ * Hides one review or comment from the site, or shows it again. A review's
+ * pages are expired at once; a comment is read fresh by every album page.
+ * The button turns into the other one, and the rest of the keyboard (the link
+ * to the album or the Studio) stays as it was.
+ */
+async function handleFeedback(cq: CallbackQuery, tag: "rv" | "cm", action: "hide" | "show", id: string) {
+  if (!UUID.test(id)) {
+    await call("answerCallbackQuery", { callback_query_id: cq.id });
+    return;
+  }
+  const hidden = action === "hide";
+  const { data, error } = await (supabaseAdmin() as unknown as SupabaseClient)
+    .from(tag === "rv" ? "reviews" : "comments")
+    .update({ hidden })
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    console.error(`Telegram ${tag}:${action}:${id}: ${error.message}`);
+    await call("answerCallbackQuery", {
+      callback_query_id: cq.id,
+      text: "The write was rejected. Try again.",
+      show_alert: true,
+    });
+    return;
+  }
+  if (!data) {
+    await call("answerCallbackQuery", {
+      callback_query_id: cq.id,
+      text: "It was deleted.",
+      show_alert: true,
+    });
+    return;
+  }
+
+  if (tag === "rv") revalidateTag("reviews", { expire: 0 });
+
+  await call("answerCallbackQuery", {
+    callback_query_id: cq.id,
+    text: hidden ? "Hidden from the site" : "On the site again",
+  });
+
+  if (cq.message) {
+    const rest = (cq.message.reply_markup?.inline_keyboard ?? []).filter(
+      (row) => !row.some((b) => b.callback_data?.startsWith(`${tag}:`)),
+    );
+    await call("editMessageReplyMarkup", {
+      chat_id: cq.message.chat.id,
+      message_id: cq.message.message_id,
+      reply_markup: { inline_keyboard: [[hideButton(tag, id, hidden)], ...rest] },
+    });
+  }
+}
+
 // /start <ref> — the client linking their chat
 
 async function handleMessage(msg: TelegramMessage): Promise<void> {
@@ -286,6 +357,7 @@ interface TelegramMessage {
   message_id: number;
   chat: TelegramChat;
   text?: string;
+  reply_markup?: { inline_keyboard?: TelegramButton[][] };
 }
 interface CallbackQuery {
   id: string;

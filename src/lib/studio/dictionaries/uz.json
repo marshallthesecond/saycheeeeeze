@@ -7,6 +7,7 @@
     "viewSite": "Saytni ochish",
     "signOut": "Chiqish",
     "language": "Til",
+    "reviews": "Fikrlar",
     "uploads": "Yuklashlar"
   },
   "login": {
@@ -748,6 +749,42 @@
       "notSetUp": "Bu sahifa uchun ma'lumotlar bazasi yangilanishi hali ishga tushirilmagan.",
       "slugTaken": "about-me manzili boshqa galereyada band. Uni qayta nomlang va qaytadan urinib ko'ring.",
       "folderTaken": "Uning papkasini boshqa albom egallagan. O'sha albom manzilini qayta nomlang va qaytadan urinib ko'ring."
+    }
+  },
+  "feedback": {
+    "title": "Fikrlar va izohlar",
+    "blurb": "Mijozlar yopiq galereyalari ostida fikr qoldiradi, tashrif buyuruvchilar albomlarga izoh yozadi. Hammasi darhol saytda chiqadi: keragi yo'qlarini yashiring. Mahkamlangan fikrlar bosh sahifada birinchi turadi.",
+    "tabs": {
+      "reviews": "Fikrlar",
+      "comments": "Izohlar"
+    },
+    "emptyReviews": "Hali fikr yo'q. Mijoz galereyasi ostida fikr qoldirganda shu yerda paydo bo'ladi.",
+    "emptyComments": "Hali izoh yo'q. Kimdir albomga izoh yozganda shu yerda paydo bo'ladi.",
+    "notSetUp": "Fikrlar va izohlar uchun 20261228120000_reviews_and_comments.sql baza yangilanishi kerak. Uni Supabase SQL muharririda ishga tushiring va sahifani yangilang.",
+    "stars": "5 dan {n}",
+    "onlyForYou": "Faqat siz uchun",
+    "hiddenBadge": "Yashirilgan",
+    "pinnedBadge": "Bosh sahifada",
+    "hide": "Yashirish",
+    "show": "Ko'rsatish",
+    "pin": "Bosh sahifaga mahkamlash",
+    "unpin": "Bo'shatish",
+    "reply": "Javob berish",
+    "editReply": "Javobni o'zgartirish",
+    "removeReply": "Javobni olib tashlash",
+    "yourReply": "Sizning javobingiz",
+    "replyPlaceholder": "Saytda uning ostida ko'rinadi",
+    "delete": "O'chirish",
+    "deleteConfirm": "Butunlay o'chirish",
+    "edited": "tahrirlangan",
+    "galleryGone": "Galereya o'chirilgan",
+    "wholeAlbum": "butun albom",
+    "errors": {
+      "gone": "U endi yo'q. Sahifani yangilang.",
+      "invalid": "Buni saqlab bo'lmaydi.",
+      "tooManyPinned": "Oltita fikr allaqachon mahkamlangan. Avval bittasini bo'shating.",
+      "notSetUp": "Baza yangilanishi hali ishga tushirilmagan.",
+      "failed": "Saqlab bo'lmadi. Qayta urinib ko'ring."
     }
   }
 }

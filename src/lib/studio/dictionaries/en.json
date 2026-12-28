@@ -7,6 +7,7 @@
     "viewSite": "View site",
     "signOut": "Sign out",
     "language": "Language",
+    "reviews": "Reviews",
     "uploads": "Uploads"
   },
   "login": {
@@ -748,6 +749,42 @@
       "notSetUp": "The database update for this page isn't run yet.",
       "slugTaken": "Another gallery already uses the address about-me. Rename it, then try again.",
       "folderTaken": "Another album already uses the folder for it. Rename that album's address, then try again."
+    }
+  },
+  "feedback": {
+    "title": "Reviews and comments",
+    "blurb": "Clients leave reviews under their private galleries, and visitors comment on your albums. Both are on the site at once: hide what you don't want there. Pinned reviews come first on Home.",
+    "tabs": {
+      "reviews": "Reviews",
+      "comments": "Comments"
+    },
+    "emptyReviews": "No reviews yet. They appear here when a client leaves one under their gallery.",
+    "emptyComments": "No comments yet. They appear here when someone comments on an album.",
+    "notSetUp": "Reviews and comments need the database update 20261228120000_reviews_and_comments.sql. Run it in Supabase's SQL editor, then reload this page.",
+    "stars": "{n} out of 5",
+    "onlyForYou": "Only for you",
+    "hiddenBadge": "Hidden",
+    "pinnedBadge": "On Home",
+    "hide": "Hide",
+    "show": "Show",
+    "pin": "Pin to Home",
+    "unpin": "Unpin",
+    "reply": "Reply",
+    "editReply": "Change reply",
+    "removeReply": "Remove reply",
+    "yourReply": "Your reply",
+    "replyPlaceholder": "It shows under it on the site",
+    "delete": "Delete",
+    "deleteConfirm": "Delete for good",
+    "edited": "edited",
+    "galleryGone": "Gallery deleted",
+    "wholeAlbum": "whole album",
+    "errors": {
+      "gone": "It's no longer there. Reload the page.",
+      "invalid": "That can't be saved.",
+      "tooManyPinned": "Six reviews are pinned already. Unpin one first.",
+      "notSetUp": "The database update isn't run yet.",
+      "failed": "Couldn't save. Try again."
     }
   }
 }

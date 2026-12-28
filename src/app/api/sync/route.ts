@@ -46,6 +46,8 @@ function revalidate(slugs: string[], now = false): void {
   revalidateTag("client-galleries", profile);
   // The services (live-services.ts): what the Studio's Services tab published.
   revalidateTag("services", profile);
+  // The reviews on About and Home (feedback.ts): the Studio's Reviews tab.
+  revalidateTag("reviews", profile);
 }
 
 export async function POST(req: Request): Promise<Response> {

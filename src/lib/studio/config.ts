@@ -9,6 +9,7 @@ export const STUDIO_NEW_GALLERY = "/studio/new";
 export const STUDIO_UPLOADS = "/studio/uploads";
 export const STUDIO_SERVICES = "/studio/services";
 export const STUDIO_ABOUT = "/studio/about";
+export const STUDIO_REVIEWS = "/studio/reviews";
 
 /** Most profile pictures the About page takes turns showing (the database refuses more). */
 export const PROFILE_PICTURES_MAX = 12;
