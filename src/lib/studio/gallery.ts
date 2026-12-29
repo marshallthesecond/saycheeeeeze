@@ -455,6 +455,34 @@ export const listPasskeys = cache(async (galleryId: string): Promise<StudioPassk
   }));
 });
 
+/** Someone who has this private gallery on their account (2026-12-29). */
+export interface StudioGalleryPerson {
+  id: string;
+  name: string;
+  /** Without the @, when they sign in with Telegram and have one. */
+  telegram: string | null;
+  savedAt: string;
+  lastOpenedAt: string;
+}
+
+/** In the order they saved it. None before the migration is run. */
+export async function listGalleryPeople(accountId: string, galleryId: string): Promise<StudioGalleryPerson[]> {
+  const supabase = await studioSupabase();
+  const { data, error } = await supabase.rpc("studio_gallery_people", { p_account: accountId, p_gallery: galleryId });
+  if (error) {
+    // 20261229120000 has not been run.
+    if (error.code === "PGRST202" || error.code === "42883") return [];
+    throw new Error(`Studio: could not load who has the gallery: ${error.message}`);
+  }
+  return (data ?? []).map((p) => ({
+    id: p.visitor_id,
+    name: p.name,
+    telegram: p.telegram_username?.replace(/^@/, "") || null,
+    savedAt: p.saved_at,
+    lastOpenedAt: p.last_opened_at,
+  }));
+}
+
 export interface NewGalleryDefaults {
   /** Categories already in use, e.g. ["Portraits", "WIUT"]. */
   categories: string[];

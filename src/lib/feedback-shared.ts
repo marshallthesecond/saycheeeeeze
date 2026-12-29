@@ -1,13 +1,13 @@
 // Reviews and comments: what the server and the browser both read.
 //
 // No server imports, no secrets: the forms, the lists and the Lightbox's panel
-// run in the browser. The server side (the database, the tokens, Telegram) is
+// run in the browser. The server side (the database, Telegram) is
 // in feedback.ts; the tables in 20261228120000_reviews_and_comments.sql.
 //
 //   reviews   one per private client gallery, from whoever holds its passkey.
 //             On the About page and on Home at once, when the client allows it.
 //   comments  on portfolio albums, about one photo or the whole album, from
-//             anyone with a name. On the album page at once.
+//             anyone signed in (2026-12-29). On the album page at once.
 
 import type { AlbumPhoto } from "./albums";
 
@@ -15,7 +15,6 @@ import type { AlbumPhoto } from "./albums";
 export const REVIEW_BODY_MAX = 1000;
 export const REVIEW_NAME_MAX = 60;
 export const COMMENT_BODY_MAX = 800;
-export const COMMENT_NAME_MAX = 40;
 
 /** Pinned reviews the Studio allows (the database refuses more). */
 export const PINNED_MAX = 6;
@@ -58,6 +57,8 @@ export interface CommentView {
   body: string;
   reply: string | null;
   date: string;
+  /** Written from the account signed in now. */
+  mine: boolean;
 }
 
 /**

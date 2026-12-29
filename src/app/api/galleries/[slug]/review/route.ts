@@ -2,7 +2,8 @@
 // by whoever holds its passkey. Marshall, 2026-12-28.
 //
 // The same gate as the mark route: the gallery has to exist, be live and
-// private, and the visitor has to carry its signed cookie. A public client
+// private, and the visitor has to be let in: by its code's signed cookie, or
+// by an account the gallery is saved to. A public client
 // gallery has no gate, so anyone with its link could write the client's
 // review, which is why reviews are for private ones only.
 //
@@ -12,12 +13,11 @@
 // next visit, and the photographer gets a Telegram message with a Hide button.
 
 import { NextResponse, after } from "next/server";
-import { cookies } from "next/headers";
 import { revalidateTag } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { getClientGallery, type ClientGallery } from "@/src/lib/client-galleries";
-import { accessCookieName, verifyAccessCookie } from "@/src/lib/gallery-access";
+import { galleryAccess } from "@/src/lib/gallery-access";
 import { clientReviewFrom, feedbackReason, notifyReview } from "@/src/lib/feedback";
 import { REVIEW_BODY_MAX, REVIEW_NAME_MAX, tidyName, tidyText } from "@/src/lib/feedback-shared";
 import { supabaseAdmin } from "@/src/lib/supabase";
@@ -46,10 +46,7 @@ async function gate(slug: string): Promise<ClientGallery | NextResponse> {
   const gallery = await getClientGallery(slug);
   if (!gallery || gallery.visibility !== "private") return answer("not_found", 404);
   if (gallery.expiresAt && new Date(gallery.expiresAt).getTime() <= Date.now()) return answer("expired", 410);
-  const jar = await cookies();
-  if (!verifyAccessCookie(gallery.slug, jar.get(accessCookieName(gallery.slug))?.value)) {
-    return answer("locked", 401);
-  }
+  if (!(await galleryAccess(gallery))) return answer("locked", 401);
   return gallery;
 }
 

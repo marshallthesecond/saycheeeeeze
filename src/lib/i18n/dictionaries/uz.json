@@ -178,7 +178,6 @@
     "priceChanged": "Narx {price} ga o'zgardi. Ma'lumotlarni tekshirib, qayta tasdiqlang.",
     "doneBody": "24 soat ichida tasdiqlayman.",
     "getUpdates": "Telegramda yangiliklar olish",
-    "getUpdatesSub": "Start bosing, men shu yerga yozaman",
     "locationFee": "Studiya ijarasi, soatiga {price}, jamiga qo‘shiladi",
     "studioHire": "Studiya ijarasi",
     "showOtherLocations": "Boshqa joymi? Barcha lokatsiyalarni ko‘rsatish",
@@ -392,6 +391,7 @@
     "open": "Galereyani ochish",
     "wrong": "Kod to'g'ri kelmadi. Tekshirib, qayta urinib ko'ring.",
     "tooMany": "Juda ko'p urinish. O'n besh daqiqa kuting yoki quyida menga yozing.",
+    "signIn": "Hisobingizda saqlaganmisiz? Kiring",
     "noCode": "Kod yo'qmi yoki ishlamay qoldimi?",
     "expiredHelp": "Qayta ochishimni so'rang",
     "telegram": "Telegramda yozish",
@@ -517,7 +517,8 @@
       "booking": "Band qilish platformasi",
       "open": "Birinchi mijozlar, hamkorlik va yangi g'oyalar uchun ochiqman. Birga biror narsa qilmoqchi bo'lsangiz yoki shunchaki salom bermoqchi bo'lsangiz, xabaringizdan xursand bo'laman.",
       "reach": "Telegramda yozing",
-      "studio": "Onlayn studiya"
+      "studio": "Onlayn studiya",
+      "privacy": "Maxfiylik"
     },
     "plan": {
       "kicker": "Toshkentda fotosessiya",
@@ -664,7 +665,7 @@
     "title": "Izohlar",
     "albumPlaceholder": "Albom haqida biror narsa yozing",
     "photoPlaceholder": "Bu surat haqida biror narsa yozing",
-    "namePlaceholder": "Ismingiz",
+    "postingAs": "{name} nomidan",
     "post": "Yuborish",
     "empty": "Hali izoh yo'q. Birinchi bo'ling.",
     "emptyPhoto": "Bu suratga hali izoh yo'q.",
@@ -679,16 +680,81 @@
     "retry": "Qayta urinish",
     "showMore": "Yana ko'rsatish",
     "errors": {
-      "name": "Ismingizni yozing.",
       "body": "Biroz ko'proq yozing.",
       "links": "Izohlarda havola bo'lishi mumkin emas.",
       "rate_limited": "Juda ko'p izoh. Bir necha daqiqadan keyin urinib ko'ring.",
       "duplicate": "Buni allaqachon yuborgansiz.",
-      "early": "Bir soniya kuting, keyin yana yuboring.",
       "photo_not_found": "Bu surat endi albomda yo'q.",
       "not_found": "Bu albom endi saytda yo'q.",
       "notSetUp": "Izohlar hali yoqilmagan.",
       "failed": "Yuborib bo'lmadi. Aloqani tekshirib, qayta urinib ko'ring."
     }
+  },
+  "account": {
+    "signIn": "Kirish",
+    "yours": "Hisobingiz",
+    "opening": "Ochilmoqda…",
+    "withTelegram": "Telegram orqali kirish",
+    "withGoogle": "Google orqali kirish",
+    "privacy": "Siz haqingizda nima saqlanadi",
+    "reason": {
+      "account": {
+        "title": "Kirish",
+        "body": "Galereyalaringiz, buyurtmalaringiz va izohlaringiz bir joyda, istalgan qurilmada."
+      },
+      "comment": {
+        "title": "Izoh yozish uchun kiring",
+        "body": "Yozganingiz shu yerda turadi va sizni kutadi."
+      },
+      "gallery": {
+        "title": "Galereyani saqlash",
+        "body": "Kiring va u istalgan qurilmada kodsiz ochiladi."
+      }
+    },
+    "problems": {
+      "unavailable": "Bu usul hozir ishlamayapti. Boshqasini sinab ko'ring.",
+      "failed": "Kirib bo'lmadi. Qayta urinib ko'ring.",
+      "exists": "Bu usul boshqa hisobga ulangan."
+    },
+    "openInBrowser": "Brauzerda ochish",
+    "copyLink": "Havolani nusxalash",
+    "insideAndroid": "Google bu ilova ichida ishlamaydi, faqat brauzerda ishlaydi.",
+    "insideIos": "Google bu ilova ichida ishlamaydi. Havolani Safari yoki Chrome'da oching.",
+    "editName": "Ismni o'zgartirish",
+    "nameLabel": "Ismingiz",
+    "save": "Saqlash",
+    "nameError": "40 ta belgigacha, havolasiz.",
+    "saveFailed": "Bo'lmadi. Aloqani tekshirib, qayta urinib ko'ring.",
+    "saveGallery": "Galereyani hisobingizda saqlang va kodsiz oching.",
+    "saveBooking": "Buyurtmani saqlash",
+    "saveBookingBody": "Kiring va uni istalgan vaqtda ko'ring. Telegram orqali kirsangiz, tasdiqlaganimda yozaman.",
+    "updatesOnly": "Faqat yangiliklar, hisobsiz",
+    "bookingSaved": "Hisobingizda saqlandi",
+    "galleries": "Galereyalaringiz",
+    "galleriesEmpty": "Yopiq galereyani kodi bilan oching va u shu yerda qoladi.",
+    "galleryClosed": "Yopilgan",
+    "bookings": "Buyurtmalar",
+    "bookingsEmpty": "Hali buyurtma yo'q.",
+    "book": "Suratga olishga yozilish",
+    "status": {
+      "pending": "Kutilmoqda",
+      "confirmed": "Tasdiqlandi",
+      "declined": "Rad etildi",
+      "cancelled": "Bekor qilindi",
+      "expired": "Muddati o'tdi",
+      "completed": "Bo'lib o'tdi"
+    },
+    "comments": "Izohlaringiz",
+    "methods": "Kirish usullari",
+    "connect": "Ulash",
+    "connected": "Ulangan",
+    "disconnect": "Uzish",
+    "disconnectYes": "Ha, uzilsin",
+    "signOut": "Chiqish",
+    "delete": "Hisobni o'chirish",
+    "deleteAsk": "Kirish ma'lumotlari, saqlangan galereyalar va izohlar butunlay o'chadi. Buyurtmalar menda qoladi.",
+    "deleteYes": "Ha, o'chirilsin",
+    "deleteStudio": "Bu hisob Studiyani ham ochadi, shuning uchun uni bu yerda o'chirib bo'lmaydi.",
+    "loadFailed": "Hisobingiz yuklanmadi."
   }
 }

@@ -17,6 +17,7 @@ import { CircleAlert, Lock, Send, Mail, Clock } from "lucide-react";
 
 import { CONTACT } from "@/src/lib/gallery";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
+import { useAccount } from "@/src/components/account/AccountProvider";
 import StickyHeader from "@/src/components/common/StickyHeader";
 
 interface Props {
@@ -36,6 +37,7 @@ export default function GalleryGate({
 }: Props) {
   const router = useRouter();
   const { t, locale } = useT();
+  const { status: account, askToSignIn } = useAccount();
 
   // Same fallback AlbumView uses: English until the key exists, never a raw
   // "gallery.unlock" on screen. All three languages resolve today; this stays
@@ -216,6 +218,18 @@ export default function GalleryGate({
                   "Too many tries. Wait fifteen minutes, or message me below.",
                 )}
               </p>
+            )}
+
+            {/* Saved to an account before (2026-12-29): signing in opens it,
+                on this device too. */}
+            {account === "out" && (
+              <button
+                type="button"
+                onClick={() => askToSignIn({ reason: "account" })}
+                className="min-h-9 text-[13px] text-muted-foreground transition hover:text-foreground"
+              >
+                {tx("gate.signIn", "Saved it to your account? Sign in")}
+              </button>
             )}
           </div>
         )}

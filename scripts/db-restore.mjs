@@ -151,7 +151,7 @@ console.log(
     `\nThis database: ${new URL(SUPABASE_URL).host}.` +
     `\nLogins: ${(copy.users ?? []).length} in the copy; ${[...loginMap].filter(([a, b]) => a === b).length} here with the same id, ` +
     `${[...loginMap].filter(([a, b]) => a !== b).length} here under a new id (matched by email), ${missingLogins.length} not here` +
-    `${missingLogins.length ? ` (${missingLogins.map((u) => u.email ?? u.id).join(", ")})` : ""}.\n`,
+    `${missingLogins.length ? ` (${missingLogins.slice(0, 10).map((u) => u.email ?? u.id).join(", ")}${missingLogins.length > 10 ? ", ..." : ""})` : ""}.\n`,
 );
 
 const report = [];
@@ -197,6 +197,14 @@ for (const t of inOrder(copy.tables)) {
     for (const c of authCols) {
       if (row[c] == null) continue;
       if (loginMap.has(row[c])) row[c] = loginMap.get(row[c]);
+      else ok = false;
+    }
+    // visitor_id is a site account (visitors.id, the login's id). A booking
+    // is Marshall's whoever made it, so it comes back without the account;
+    // a comment or a saved gallery is nothing without its person.
+    if (ok && row.visitor_id != null) {
+      if (loginMap.has(row.visitor_id)) row.visitor_id = loginMap.get(row.visitor_id);
+      else if (t.name === "bookings") row.visitor_id = null;
       else ok = false;
     }
     if (ok) wanted.push(row);

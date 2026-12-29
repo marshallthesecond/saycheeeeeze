@@ -333,7 +333,12 @@
     "usedOne": "1 marta ishlatilgan, oxirgisi {date}",
     "usedMany": "{n} marta ishlatilgan, oxirgisi {date}",
     "revoke": "O'chirib qo'yish",
-    "revokeConfirm": "Ha, o'chirib qo'yish"
+    "revokeConfirm": "Ha, o'chirib qo'yish",
+    "people": "Hisobida saqlaganlar",
+    "peopleBlurb": "Ular galereyani istalgan qurilmada kodsiz ochadi, kod o'chirib qo'yilgan bo'lsa ham. Odamni olib tashlasangiz, galereya u uchun darhol yopiladi. Kod bilan yana kira oladi, shuning uchun kodni ham o'chirib qo'ying.",
+    "personSeen": "{saved} saqlangan, oxirgi marta {opened} ochilgan",
+    "removePerson": "Olib tashlash",
+    "removePersonConfirm": "Ha, olib tashlansin"
   },
   "errors": {
     "failed": "Amalga oshmadi, hech narsa o'zgarmadi. Qayta urinib ko'ring.",

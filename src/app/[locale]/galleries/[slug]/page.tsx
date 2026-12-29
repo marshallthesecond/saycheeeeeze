@@ -8,11 +8,10 @@
 // never entered the code.
 
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { getAlbumMadeFromClientGallery, getClientGallery, getGalleryContent } from "@/src/lib/client-galleries";
-import { accessCookieName, verifyAccessCookie } from "@/src/lib/gallery-access";
+import { galleryAccess } from "@/src/lib/gallery-access";
 import { getClientReview } from "@/src/lib/feedback";
 import ClientGalleryView from "./ClientGalleryView";
 import GalleryGate from "./GalleryGate";
@@ -66,14 +65,10 @@ export default async function ClientGalleryPage({
     return <GalleryGate slug={gallery.slug} title={gallery.title} state="expired" />;
   }
 
+  // Its code, or an account it is saved to (2026-12-29).
+  const access = gallery.visibility === "private" ? await galleryAccess(gallery) : null;
   if (gallery.visibility === "private") {
-    const jar = await cookies();
-    const unlocked = verifyAccessCookie(
-      gallery.slug,
-      jar.get(accessCookieName(gallery.slug))?.value,
-    );
-
-    if (!unlocked) {
+    if (!access) {
       // Note what is not passed down: no photo list, no cover, no description.
       // The locked page must not contain the thing it is locking.
       return (
@@ -105,6 +100,8 @@ export default async function ClientGalleryPage({
       downloadEnabled={gallery.downloadEnabled}
       reviewable={reviewable}
       review={review}
+      // Open by its code alone: the page offers to save it to an account.
+      saveable={access === "code"}
       album={{
         slug: gallery.slug,
         title: gallery.title,

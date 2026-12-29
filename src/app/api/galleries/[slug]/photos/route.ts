@@ -3,14 +3,13 @@
 // broken images without this.
 //
 // It grants nothing new — it re-signs what the page already showed them. The
-// cookie check stays regardless: "they must already have it" is an assumption,
+// access check (its code, or an account it is saved to) stays regardless: "they must already have it" is an assumption,
 // and assumptions are how endpoints leak.
 
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 
 import { getClientGallery, getGalleryContent } from "@/src/lib/client-galleries";
-import { accessCookieName, verifyAccessCookie } from "@/src/lib/gallery-access";
+import { galleryAccess } from "@/src/lib/gallery-access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,12 +29,8 @@ export async function GET(
     return NextResponse.json({ error: "expired" }, { status: 410 });
   }
 
-  if (gallery.visibility === "private") {
-    const jar = await cookies();
-    const cookie = jar.get(accessCookieName(gallery.slug))?.value;
-    if (!verifyAccessCookie(gallery.slug, cookie)) {
-      return NextResponse.json({ error: "locked" }, { status: 401 });
-    }
+  if (gallery.visibility === "private" && !(await galleryAccess(gallery))) {
+    return NextResponse.json({ error: "locked" }, { status: 401 });
   }
 
   const { photos, cover, coverLadder, signedUntil, sets } =

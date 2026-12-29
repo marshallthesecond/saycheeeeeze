@@ -21,6 +21,7 @@ import { useT } from "@/src/lib/i18n/LanguageProvider";
 import { parseMark, type PhotoMark } from "@/src/lib/photo-marks";
 import type { ClientReviewView } from "@/src/lib/feedback-shared";
 import ReviewSection from "@/src/components/reviews/ReviewSection";
+import SaveGalleryNotice from "@/src/components/account/SaveGalleryNotice";
 
 /** Re-sign once we're within this many seconds of the deadline. */
 const REFRESH_MARGIN_SECONDS = 15 * 60;
@@ -47,6 +48,8 @@ interface Props {
   reviewable?: boolean;
   /** The review already left here, if any. */
   review?: ClientReviewView | null;
+  /** Opened with its code, not from an account: offer to save it to one (2026-12-29). */
+  saveable?: boolean;
 }
 
 export default function ClientGalleryView({
@@ -58,6 +61,7 @@ export default function ClientGalleryView({
   downloadEnabled,
   reviewable = false,
   review = null,
+  saveable = false,
 }: Props) {
   const { t } = useT();
   const [photos, setPhotos] = useState(album.photos);
@@ -178,6 +182,7 @@ export default function ClientGalleryView({
     <AlbumView
       album={{ ...album, photos, cover, coverLadder, sets }}
       note={clientNote}
+      notice={saveable ? <SaveGalleryNotice /> : null}
       downloadTiers={downloadTiers}
       downloadEnabled={downloadEnabled}
       onMark={handleMark}

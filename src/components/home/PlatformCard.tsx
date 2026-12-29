@@ -16,7 +16,7 @@ import { PROFILE } from "@/src/lib/profile";
 const STUDIO_TINT = "#7C3AED";
 
 export default function PlatformCard({ className = "" }: { className?: string }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   return (
     <div className={`flex flex-col gap-3 ${className}`}>
       <section aria-labelledby="platform-h" className={`${CARD} flex flex-col gap-2.5`}>
@@ -43,6 +43,13 @@ export default function PlatformCard({ className = "" }: { className?: string })
             <Send aria-hidden className="size-3.5" />
             {t("home.platform.reach")}
           </a>
+          {/* On Home because Google wants it there (privacy/page.tsx). */}
+          <Link
+            href={`/${locale}/privacy`}
+            className="w-fit text-[12px] text-muted-foreground underline-offset-2 transition hover:text-foreground hover:underline"
+          >
+            {t("home.platform.privacy")}
+          </Link>
         </div>
       </section>
       <Link

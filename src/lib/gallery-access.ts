@@ -1,5 +1,11 @@
-// Who gets into a private gallery. No accounts: a passkey unlocks one gallery
-// and the proof is a cookie scoped to its slug.
+// Who gets into a private gallery. Two ways since 2026-12-29:
+//
+//   its code      a passkey unlocks one gallery and the proof is a cookie
+//                 scoped to its slug. Works without an account.
+//   an account    a signed-in visitor the gallery is saved to (gallery_members).
+//
+// galleryAccess() is the one place that asks both; the page and every route of
+// a gallery go through it.
 //
 // The cookie is HMAC-signed, not encrypted — it holds only an expiry and a
 // signature. The slug is inside the signed message, so a cookie minted for one
@@ -10,11 +16,15 @@
 
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { supabaseRead } from "./supabase";
+import { hasGallery } from "./visitor/data";
+import { currentVisitor } from "./visitor/session";
 
 const SECRET = process.env.GALLERY_COOKIE_SECRET;
+const COOKIE_PREFIX = "scz_gk_";
 
 /** 30 days, so a client is not re-typing the code every visit. */
 export const ACCESS_TTL_SECONDS = 60 * 60 * 24 * 30;
@@ -34,7 +44,7 @@ function requireSecret(): string {
 /** One cookie per gallery. The slug is sanitised because it lands in a header
  *  name, and a space or semicolon there is silently dropped by browsers. */
 export function accessCookieName(slug: string): string {
-  return `scz_gk_${slug.toLowerCase().replace(/[^a-z0-9_-]/g, "")}`;
+  return `${COOKIE_PREFIX}${slug.toLowerCase().replace(/[^a-z0-9_-]/g, "")}`;
 }
 
 function sign(slug: string, expires: number): string {
@@ -74,6 +84,30 @@ export function verifyAccessCookie(
   if (expected.length !== actual.length) return false;
 
   return timingSafeEqual(expected, actual);
+}
+
+/** The galleries this browser has opened with a code and may still enter: the
+ *  slugs of its valid access cookies. */
+export function unlockedSlugs(jar: Iterable<{ name: string; value: string }>): string[] {
+  const slugs: string[] = [];
+  for (const { name, value } of jar) {
+    if (!name.startsWith(COOKIE_PREFIX)) continue;
+    const slug = name.slice(COOKIE_PREFIX.length);
+    if (slug && verifyAccessCookie(slug, value)) slugs.push(slug);
+  }
+  return slugs;
+}
+
+/**
+ * How this visitor may enter a private gallery: with its code ("code"), as a
+ * person it is saved to ("account"), or not at all (null). The code first: it
+ * is a signature check, no question to the database.
+ */
+export async function galleryAccess(gallery: { id: string; slug: string }): Promise<"code" | "account" | null> {
+  const jar = await cookies();
+  if (verifyAccessCookie(gallery.slug, jar.get(accessCookieName(gallery.slug))?.value)) return "code";
+  const visitor = await currentVisitor();
+  return visitor && (await hasGallery(visitor.id, gallery.id)) ? "account" : null;
 }
 
 /**

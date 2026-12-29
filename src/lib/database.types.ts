@@ -182,6 +182,7 @@ export type Database = {
           telegram_chat_id: number | null
           telegram_username: string | null
           updated_at: string
+          visitor_id: string | null
         }
         Insert: {
           account_id?: string
@@ -218,6 +219,7 @@ export type Database = {
           telegram_chat_id?: number | null
           telegram_username?: string | null
           updated_at?: string
+          visitor_id?: string | null
         }
         Update: {
           account_id?: string
@@ -254,6 +256,7 @@ export type Database = {
           telegram_chat_id?: number | null
           telegram_username?: string | null
           updated_at?: string
+          visitor_id?: string | null
         }
         Relationships: [
           {
@@ -261,6 +264,13 @@ export type Database = {
             columns: ["package_id"]
             isOneToOne: false
             referencedRelation: "packages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_visitor_id_fkey"
+            columns: ["visitor_id"]
+            isOneToOne: false
+            referencedRelation: "visitors"
             referencedColumns: ["id"]
           },
         ]
@@ -552,6 +562,72 @@ export type Database = {
         }
         Relationships: []
       }
+      gallery_members: {
+        Row: {
+          created_at: string
+          gallery_id: string
+          last_opened_at: string
+          visitor_id: string
+        }
+        Insert: {
+          created_at?: string
+          gallery_id: string
+          last_opened_at?: string
+          visitor_id: string
+        }
+        Update: {
+          created_at?: string
+          gallery_id?: string
+          last_opened_at?: string
+          visitor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gallery_members_gallery_id_fkey"
+            columns: ["gallery_id"]
+            isOneToOne: false
+            referencedRelation: "galleries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gallery_members_visitor_id_fkey"
+            columns: ["visitor_id"]
+            isOneToOne: false
+            referencedRelation: "visitors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      visitors: {
+        Row: {
+          created_at: string
+          id: string
+          last_seen_at: string
+          locale: string
+          name: string
+          telegram_id: number | null
+          telegram_username: string | null
+        }
+        Insert: {
+          created_at?: string
+          id: string
+          last_seen_at?: string
+          locale?: string
+          name: string
+          telegram_id?: number | null
+          telegram_username?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_seen_at?: string
+          locale?: string
+          name?: string
+          telegram_id?: number | null
+          telegram_username?: string | null
+        }
+        Relationships: []
+      }
       gallery_sets: {
         Row: {
           created_at: string
@@ -797,12 +873,13 @@ export type Database = {
           gallery_id: string
           hidden: boolean
           id: string
-          ip_hash: string
+          ip_hash: string | null
           locale: string
-          owner_hash: string
+          owner_hash: string | null
           photo_id: string | null
           replied_at: string | null
           reply: string | null
+          visitor_id: string | null
         }
         Insert: {
           account_id: string
@@ -812,12 +889,13 @@ export type Database = {
           gallery_id: string
           hidden?: boolean
           id?: string
-          ip_hash: string
+          ip_hash?: string | null
           locale?: string
-          owner_hash: string
+          owner_hash?: string | null
           photo_id?: string | null
           replied_at?: string | null
           reply?: string | null
+          visitor_id?: string | null
         }
         Update: {
           account_id?: string
@@ -827,12 +905,13 @@ export type Database = {
           gallery_id?: string
           hidden?: boolean
           id?: string
-          ip_hash?: string
+          ip_hash?: string | null
           locale?: string
-          owner_hash?: string
+          owner_hash?: string | null
           photo_id?: string | null
           replied_at?: string | null
           reply?: string | null
+          visitor_id?: string | null
         }
         Relationships: [
           {
@@ -854,6 +933,13 @@ export type Database = {
             columns: ["photo_id"]
             isOneToOne: false
             referencedRelation: "photos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comments_visitor_id_fkey"
+            columns: ["visitor_id"]
+            isOneToOne: false
+            referencedRelation: "visitors"
             referencedColumns: ["id"]
           },
         ]
@@ -1223,10 +1309,27 @@ export type Database = {
           reply: string | null
         }[]
       }
+      album_comments_for: {
+        Args: { p_slug: string; p_visitor: string | null }
+        Returns: {
+          author_name: string
+          body: string
+          created_at: string
+          id: string
+          mine: boolean
+          photo_id: string | null
+          replied_at: string | null
+          reply: string | null
+        }[]
+      }
       client_review: { Args: { p_gallery: string }; Returns: Json }
       delete_client_review: { Args: { p_gallery: string }; Returns: boolean }
       delete_own_comment: {
         Args: { p_id: string; p_owner_hash: string }
+        Returns: boolean
+      }
+      delete_visitor_comment: {
+        Args: { p_id: string; p_visitor: string }
         Returns: boolean
       }
       expire_stale_holds: { Args: never; Returns: number }
@@ -1240,6 +1343,16 @@ export type Database = {
           p_owner_hash: string
           p_photo: string | null
           p_slug: string
+        }
+        Returns: Json
+      }
+      post_visitor_comment: {
+        Args: {
+          p_body: string
+          p_locale: string
+          p_photo: string | null
+          p_slug: string
+          p_visitor: string
         }
         Returns: Json
       }
@@ -1313,6 +1426,20 @@ export type Database = {
       }
       studio_delete_review: {
         Args: { p_account: string; p_id: string }
+        Returns: undefined
+      }
+      studio_gallery_people: {
+        Args: { p_account: string; p_gallery: string }
+        Returns: {
+          last_opened_at: string
+          name: string
+          saved_at: string
+          telegram_username: string | null
+          visitor_id: string
+        }[]
+      }
+      studio_remove_person: {
+        Args: { p_account: string; p_gallery: string; p_visitor: string }
         Returns: undefined
       }
       studio_reviews: {
@@ -1550,6 +1677,32 @@ export type Database = {
       worker_upload_received: {
         Args: { p_name: string; p_sha256: string; p_upload_id: string }
         Returns: string
+      }
+      visitor_claim_bookings: {
+        Args: { p_refs: string[]; p_visitor: string }
+        Returns: string[]
+      }
+      visitor_open_gallery: {
+        Args: { p_gallery: string; p_visitor: string }
+        Returns: boolean
+      }
+      visitor_save_galleries: {
+        Args: { p_slugs: string[]; p_visitor: string }
+        Returns: string[]
+      }
+      visitor_set_name: {
+        Args: { p_name: string; p_visitor: string }
+        Returns: string
+      }
+      visitor_sign_in: {
+        Args: {
+          p_locale: string
+          p_name: string
+          p_telegram_id: number | null
+          p_telegram_username: string | null
+          p_user: string
+        }
+        Returns: Json
       }
     }
     Enums: {

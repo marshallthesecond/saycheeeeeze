@@ -5,24 +5,24 @@
 // useAlbumComments; the rules in /api/albums/[slug]/comments.
 //
 // A comment about one photo carries that photo's thumbnail and number, and
-// opens it; a comment about the album has neither. Newest first. Whoever wrote
-// a comment can delete it from the same browser.
+// opens it; a comment about the album has neither. Newest first. Writing one
+// needs an account (2026-12-29); whoever wrote a comment can delete it.
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { useAccount } from "@/src/components/account/AccountProvider";
+import EditableName from "@/src/components/account/EditableName";
 import PhotoFrame from "@/src/components/common/PhotoFrame";
 import type { AlbumPhoto } from "@/src/lib/albums";
 import {
   COMMENT_BODY_MAX,
-  COMMENT_NAME_MAX,
   hasLink,
   shortDate,
-  tidyName,
   tidyText,
   type CommentView,
 } from "@/src/lib/feedback-shared";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
-import { rememberedName, type AlbumComments } from "./useAlbumComments";
+import type { AlbumComments } from "./useAlbumComments";
 
 const PAGE = 20;
 
@@ -38,7 +38,10 @@ function useErrorText() {
   };
 }
 
-/** The form: the words, a name, Post. */
+/**
+ * The form: the words and Post, under the name of the account. Without an
+ * account, pressing Post opens the sign-in sheet and the words wait.
+ */
 export function CommentComposer({
   api,
   photoId,
@@ -51,92 +54,85 @@ export function CommentComposer({
   className?: string;
 }) {
   const { t, locale } = useT();
+  const { status, visitor, askToSignIn, asking } = useAccount();
   const id = useId();
+  const box = useRef<HTMLTextAreaElement>(null);
   const errorText = useErrorText();
-  const [body, setBody] = useState("");
-  const [name, setName] = useState("");
-  const [website, setWebsite] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const body = api.draftOf(photoId);
+
+  // Back from signing in: the caret goes where it was.
+  const { returned, received } = api;
+  useEffect(() => {
+    if (!returned || returned.photoId !== photoId) return;
+    const el = box.current;
+    if (el && !asking) {
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    }
+    const frame = requestAnimationFrame(received);
+    return () => cancelAnimationFrame(frame);
+  }, [returned, received, photoId, asking]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
     // Said where it happens, before anything is sent.
     if (tidyText(body).length < 2) return setError("body");
-    if (tidyName(name).length < 1) return setError("name");
-    if (hasLink(body) || hasLink(name)) return setError("links");
+    if (hasLink(body)) return setError("links");
+    setError(null);
+
+    const signIn = () => askToSignIn({ reason: "comment", onLeave: () => api.keepDraft(photoId, body) });
+    // Not known yet, or Supabase is slow to say: the server decides.
+    if (status === "out") return signIn();
 
     setBusy(true);
-    setError(null);
-    const failed = await api.post({ photoId, name, body, website, locale });
+    const failed = await api.post({ photoId, body, locale });
     setBusy(false);
-    if (failed) setError(failed);
-    else setBody("");
+    if (failed === "signed_out") signIn();
+    else if (failed) setError(failed);
+    else api.setDraft(photoId, "");
   };
 
-  const bodyError = error === "body" || error === "links";
   return (
     <form onSubmit={submit} noValidate className={`flex flex-col gap-2 ${className}`}>
       <label htmlFor={`${id}-body`} className="sr-only">
         {placeholder}
       </label>
       <textarea
+        ref={box}
         id={`${id}-body`}
         value={body}
         onChange={(e) => {
-          setBody(e.target.value);
-          if (bodyError) setError(null);
-        }}
-        // The name from last time, when there is one.
-        onFocus={() => {
-          if (!name) setName(rememberedName());
+          api.setDraft(photoId, e.target.value);
+          if (error) setError(null);
         }}
         rows={2}
         maxLength={COMMENT_BODY_MAX}
         placeholder={placeholder}
-        aria-invalid={bodyError}
+        aria-invalid={error === "body" || error === "links"}
         aria-describedby={error ? `${id}-err` : undefined}
         className={`${INPUT} min-h-16 resize-y py-2 leading-relaxed`}
       />
-      <div className="flex gap-2">
-        <label htmlFor={`${id}-name`} className="sr-only">
-          {t("comments.namePlaceholder")}
-        </label>
-        <input
-          id={`${id}-name`}
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-            if (error === "name") setError(null);
-          }}
-          maxLength={COMMENT_NAME_MAX}
-          autoComplete="given-name"
-          placeholder={t("comments.namePlaceholder")}
-          aria-invalid={error === "name"}
-          aria-describedby={error ? `${id}-err` : undefined}
-          className={`${INPUT} h-10 min-w-0 flex-1`}
-        />
+      <div className="flex min-h-9 items-center justify-between gap-3">
+        <span className="flex min-w-0 flex-1 text-[12.5px] text-muted-foreground">
+          {visitor && (
+            <EditableName
+              name={visitor.name}
+              label={t("comments.postingAs", { name: visitor.name })}
+              // Their earlier comments carry the new name too.
+              onChanged={() => void api.reload()}
+            />
+          )}
+        </span>
         <button
           type="submit"
           disabled={busy}
-          className="btn-glass-primary h-10 shrink-0 whitespace-nowrap px-4 text-[13px] font-semibold disabled:opacity-60"
+          className="btn-glass-primary h-9 shrink-0 whitespace-nowrap px-4 text-[13px] font-semibold disabled:opacity-60"
         >
           {t("comments.post")}
         </button>
-      </div>
-      {/* No person sees this field or fills it in; a script fills in everything. */}
-      <div aria-hidden className="absolute -left-[9999px] top-auto h-px w-px overflow-hidden">
-        <label>
-          Website
-          <input
-            tabIndex={-1}
-            autoComplete="off"
-            name="website"
-            value={website}
-            onChange={(e) => setWebsite(e.target.value)}
-          />
-        </label>
       </div>
       {error && (
         <p id={`${id}-err`} role="alert" className="text-[12px] text-destructive">
@@ -152,6 +148,7 @@ export function CommentItem({
   comment,
   photo,
   number,
+  title,
   mine,
   onDelete,
   onOpenPhoto,
@@ -160,6 +157,8 @@ export function CommentItem({
   /** The photo it is about, when it is about one and the list shows it. */
   photo?: AlbumPhoto | null;
   number?: number;
+  /** Instead of the writer's name: the album, on the writer's own account page. */
+  title?: React.ReactNode;
   mine: boolean;
   onDelete: (id: string) => Promise<boolean>;
   onOpenPhoto?: (photoId: string) => void;
@@ -200,7 +199,7 @@ export function CommentItem({
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="text-[13px] leading-snug">
-          <span className="font-semibold [overflow-wrap:anywhere]">{comment.name}</span>{" "}
+          <span className="font-semibold [overflow-wrap:anywhere]">{title ?? comment.name}</span>{" "}
           <span className="text-[12px] text-muted-foreground">{meta}</span>
         </p>
         <p className="whitespace-pre-line text-[13.5px] leading-relaxed [overflow-wrap:anywhere]">{comment.body}</p>
@@ -312,7 +311,7 @@ export function AlbumCommentsSection({
                 comment={c}
                 photo={i !== undefined ? photos[i] : null}
                 number={i !== undefined ? i + 1 : undefined}
-                mine={api.mine.has(c.id)}
+                mine={api.isMine(c)}
                 onDelete={api.remove}
                 onOpenPhoto={onOpenPhoto}
               />
@@ -377,7 +376,7 @@ export function PhotoCommentsPanel({
         ) : (
           <ul className="flex flex-col divide-y divide-white/10">
             {list.map((c) => (
-              <CommentItem key={c.id} comment={c} mine={api.mine.has(c.id)} onDelete={api.remove} />
+              <CommentItem key={c.id} comment={c} mine={api.isMine(c)} onDelete={api.remove} />
             ))}
           </ul>
         )}

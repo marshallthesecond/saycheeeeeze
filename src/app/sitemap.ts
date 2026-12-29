@@ -38,6 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Back since 2026-11-10: the root became the Home page, so /about is its
     // own page again rather than a duplicate of / that canonicalised there.
     ...localised("/about",     "monthly", 0.6,  now),
+    ...localised("/privacy",   "monthly", 0.1,  now),
   ];
 
   const albumRoutes = (await getAllAlbumSlugs()).flatMap((slug) =>

@@ -1,5 +1,6 @@
-// Trades a passkey for a cookie. The only endpoint that accepts a secret, so
-// it stays small on purpose: parse, check, set cookie, done.
+// Trades a passkey for a way in: a cookie, or for someone signed in, the
+// gallery on their account. The only endpoint that accepts a secret, so it
+// stays small on purpose: parse, check, let in, done.
 //
 // Node runtime, not edge — gallery-access.ts uses node:crypto.
 
@@ -11,6 +12,8 @@ import {
   clientIp,
   issueAccessCookie,
 } from "@/src/lib/gallery-access";
+import { saveGalleries } from "@/src/lib/visitor/data";
+import { currentVisitor } from "@/src/lib/visitor/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,6 +49,15 @@ export async function POST(request: Request) {
   }
   if (result === "invalid") {
     return NextResponse.json({ error: "invalid" }, { status: 401 });
+  }
+
+  // Signed in: the gallery goes on the account, which then opens it on every
+  // device and without the code. No cookie as well: taking the person off the
+  // gallery in the Studio has to close it for them, and a cookie would keep
+  // it open for thirty days. If saving failed, the cookie as for anyone else.
+  const visitor = await currentVisitor();
+  if (visitor && (await saveGalleries(visitor.id, [slug])).length > 0) {
+    return NextResponse.json({ ok: true, saved: true });
   }
 
   const cookie = issueAccessCookie(slug);

@@ -1,17 +1,25 @@
 // A client gallery's Passkeys tab: whether a code is needed at all, the codes
-// that exist, and making or turning off one.
+// that exist, making or turning off one, and who has the gallery on their
+// account (2026-12-29).
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ConfirmButton from "@/src/components/studio/ConfirmButton";
 import { AccessModeForm, NewPasskeyForm } from "@/src/components/studio/PasskeyForms";
 import { Section } from "@/src/components/studio/fields";
-import { revokePasskey } from "@/src/app/studio/gallery-actions";
+import { removePerson, revokePasskey } from "@/src/app/studio/gallery-actions";
 import { ACCESS_TTL_SECONDS } from "@/src/lib/gallery-access";
 import { SITE_URL } from "@/src/lib/seo";
-import { getStudioGallery, listPasskeys, studioDate, type StudioPasskey } from "@/src/lib/studio/gallery";
+import {
+  getStudioGallery,
+  listGalleryPeople,
+  listPasskeys,
+  studioDate,
+  type StudioPasskey,
+} from "@/src/lib/studio/gallery";
 import { getStudioDictionary, translator } from "@/src/lib/studio/i18n";
 import { getStudioLocale } from "@/src/lib/studio/locale";
+import { requireStudio } from "@/src/lib/studio/session";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -27,7 +35,11 @@ export default async function GalleryAccessPage({ params }: Props) {
 
   const locale = await getStudioLocale();
   const t = translator(await getStudioDictionary(locale));
-  const passkeys = await listPasskeys(gallery.id);
+  const session = await requireStudio();
+  const [passkeys, people] = await Promise.all([
+    listPasskeys(gallery.id),
+    listGalleryPeople(session.account.id, gallery.id),
+  ]);
 
   const usage = (p: StudioPasskey) => {
     const created = t("access.created", { date: studioDate(p.createdAt, locale) });
@@ -77,6 +89,44 @@ export default async function GalleryAccessPage({ params }: Props) {
           <NewPasskeyForm gallery={gallery} url={`${SITE_URL}${gallery.href}`} />
         </div>
       </Section>
+
+      {/* Whoever typed the code while signed in, or signed in after. */}
+      {people.length > 0 && (
+        <Section title={t("access.people")} blurb={t("access.peopleBlurb")}>
+          <ul className="divide-y divide-border border-y border-border">
+            {people.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+                <div className="min-w-0">
+                  <p className="text-[15px]">
+                    <span className="font-semibold [overflow-wrap:anywhere]">{p.name}</span>
+                    {p.telegram && (
+                      <a
+                        href={`https://t.me/${p.telegram}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ml-2 text-[13px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                      >
+                        @{p.telegram}
+                      </a>
+                    )}
+                  </p>
+                  <p className="mt-0.5 text-[13px] text-muted-foreground">
+                    {t("access.personSeen", {
+                      saved: studioDate(p.savedAt, locale),
+                      opened: studioDate(p.lastOpenedAt, locale),
+                    })}
+                  </p>
+                </div>
+                <form action={removePerson}>
+                  <input type="hidden" name="galleryId" value={gallery.id} />
+                  <input type="hidden" name="person" value={p.id} />
+                  <ConfirmButton label={t("access.removePerson")} confirmLabel={t("access.removePersonConfirm")} />
+                </form>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
     </div>
   );
 }

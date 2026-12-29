@@ -1,17 +1,13 @@
-// Comments on a portfolio album: read, written, and deleted by the person who
-// wrote them. Marshall, 2026-12-28: anyone with a name, on the page at once.
+// Comments on a portfolio album: read by anyone, written from an account
+// (Marshall, 2026-12-29; for one day before that, by anyone with a name), and
+// deleted by the person who wrote them. On the page at once.
 //
-// On at once means the defences are here rather than in a queue:
-//
-//   - a hidden field no person fills in (the honeypot): filled, nothing is
-//     saved and the answer looks like success;
-//   - a form token handed out with the comments: a comment needs one that is
-//     at least three seconds old and signed by the site, so a script cannot
-//     post without loading the page first and waiting;
-//   - no links, in the name or the words;
-//   - limits in the database, by the hashed address: five in ten minutes,
-//     thirty a day, and three hundred a day on one album;
-//   - the same words twice from one address within the hour, refused;
+//   - the account is the defence that matters: a comment has a person behind
+//     it, from Google or Telegram;
+//   - no links;
+//   - limits in the database, per person: ten in ten minutes, sixty a day, and
+//     three hundred a day on one album;
+//   - the same words twice in the same place within the hour, refused;
 //   - every comment goes to the photographer's Telegram with a Hide button.
 //
 // The album has to be one the site shows (getAlbumBySlug, which leaves out
@@ -21,25 +17,10 @@ import { NextResponse, after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { getAlbumBySlug, type AlbumData } from "@/src/lib/albums";
-import { clientIp } from "@/src/lib/gallery-access";
-import {
-  checkFormToken,
-  feedbackReason,
-  hashIp,
-  hashToken,
-  issueFormToken,
-  newOwnerToken,
-  notifyComment,
-} from "@/src/lib/feedback";
-import {
-  COMMENT_BODY_MAX,
-  COMMENT_NAME_MAX,
-  hasLink,
-  tidyName,
-  tidyText,
-  type CommentView,
-} from "@/src/lib/feedback-shared";
-import { supabaseAdmin, supabaseRead } from "@/src/lib/supabase";
+import { feedbackReason, hashToken, notifyComment } from "@/src/lib/feedback";
+import { COMMENT_BODY_MAX, hasLink, tidyText, type CommentView } from "@/src/lib/feedback-shared";
+import { supabaseAdmin } from "@/src/lib/supabase";
+import { currentVisitor, visitorOr } from "@/src/lib/visitor/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,14 +30,16 @@ const LOCALES = new Set(["en", "ru", "uz"]);
 const NO_STORE = { "Cache-Control": "private, no-store" };
 
 const STATUS: Record<string, number> = {
+  signed_out: 401,
   not_found: 404,
   photo_not_found: 404,
   rate_limited: 429,
   duplicate: 409,
-  stale: 409,
   notSetUp: 503,
   failed: 503,
 };
+
+const admin = () => supabaseAdmin() as unknown as SupabaseClient;
 
 function answer(error: string, status = STATUS[error] ?? 400) {
   return NextResponse.json({ error }, { status, headers: NO_STORE });
@@ -81,17 +64,20 @@ function viewOf(raw: Record<string, unknown>): CommentView {
     body: String(raw.body ?? ""),
     reply: typeof raw.reply === "string" ? raw.reply : null,
     date: String(raw.created_at ?? ""),
+    mine: raw.mine === true,
   };
 }
 
 export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const album = await albumOf(slug);
+  const [album, visitor] = await Promise.all([albumOf(slug), currentVisitor()]);
   if (album instanceof NextResponse) return album;
 
-  const { data, error } = await supabaseRead().rpc("album_comments", { p_slug: album.slug });
-  const reason = error ? feedbackReason(error) : null;
-  if (error && reason !== "notSetUp") {
+  const { data, error } = await admin().rpc("album_comments_for", { p_slug: album.slug, p_visitor: visitor?.id ?? null });
+  if (error) {
+    const reason = feedbackReason(error);
+    // Before the migration there is no section at all rather than a broken one.
+    if (reason === "notSetUp") return NextResponse.json({ comments: [], on: false }, { headers: NO_STORE });
     console.error(`[comments] ${slug}: ${error.message}`);
     return answer("failed", 503);
   }
@@ -99,19 +85,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   // Only photos the page shows: one left out of the Portfolio by the curation
   // file is still in the album in the database.
   const onPage = new Set(album.photos.map((p) => p.id).filter(Boolean));
-  const comments = (data ?? [])
-    .map((row) => viewOf(row as unknown as Record<string, unknown>))
+  const comments = ((data ?? []) as Record<string, unknown>[])
+    .map(viewOf)
     .filter((c) => c.photoId === null || onPage.has(c.photoId));
-
-  return NextResponse.json(
-    // No token before the migration: the form says comments are not on yet.
-    { comments, token: reason === "notSetUp" ? null : issueFormToken(album.slug) },
-    { headers: NO_STORE },
-  );
+  return NextResponse.json({ comments, on: true }, { headers: NO_STORE });
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+
+  const visitor = await visitorOr();
+  if (typeof visitor === "string") return answer(visitor);
 
   let input: Record<string, unknown>;
   try {
@@ -120,18 +104,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     return answer("bad_request");
   }
 
-  // The honeypot. A person never sees it; a script fills in every field.
-  if (typeof input.website === "string" && input.website.trim() !== "") {
-    return NextResponse.json({ comment: null }, { status: 202, headers: NO_STORE });
-  }
-
   const album = await albumOf(slug);
   if (album instanceof NextResponse) return album;
-
-  const form = checkFormToken(album.slug, input.token);
-  if (form === "bad") return answer("form");
-  if (form === "early") return answer("early", 425);
-  if (form === "stale") return answer("stale");
 
   const photoId = input.photoId ?? null;
   let photoNumber = 0;
@@ -141,23 +115,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     if (photoNumber === 0) return answer("photo_not_found");
   }
 
-  const name = typeof input.name === "string" ? tidyName(input.name) : "";
-  if (name.length < 1 || name.length > COMMENT_NAME_MAX) return answer("name");
   const body = typeof input.body === "string" ? tidyText(input.body) : "";
   if (body.length < 2 || body.length > COMMENT_BODY_MAX) return answer("body");
-  if (hasLink(name) || hasLink(body)) return answer("links");
+  if (hasLink(body)) return answer("links");
 
   const locale = typeof input.locale === "string" && LOCALES.has(input.locale) ? input.locale : "ru";
-  const ownerToken = newOwnerToken();
 
-  const { data, error } = await (supabaseAdmin() as unknown as SupabaseClient).rpc("post_comment", {
+  const { data, error } = await admin().rpc("post_visitor_comment", {
+    p_visitor: visitor.id,
     p_slug: album.slug,
     p_photo: photoId,
-    p_name: name,
     p_body: body,
     p_locale: locale,
-    p_ip_hash: hashIp(clientIp(request.headers)),
-    p_owner_hash: hashToken(ownerToken),
   });
   if (error) {
     const reason = feedbackReason(error);
@@ -179,9 +148,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     }),
   );
 
-  return NextResponse.json({ comment, ownerToken }, { status: 201, headers: NO_STORE });
+  return NextResponse.json({ comment }, { status: 201, headers: NO_STORE });
 }
 
+/**
+ * Deletes one's own: from the account, or, for the comments left without one
+ * on 2026-12-28 and 29, with the token the browser that wrote it kept.
+ */
 export async function DELETE(request: Request) {
   let input: Record<string, unknown>;
   try {
@@ -190,18 +163,19 @@ export async function DELETE(request: Request) {
     return answer("bad_request");
   }
   const { id, ownerToken } = input;
-  if (typeof id !== "string" || !UUID.test(id) || typeof ownerToken !== "string" || ownerToken.length < 16) {
-    return answer("not_found", 404);
-  }
+  if (typeof id !== "string" || !UUID.test(id)) return answer("not_found");
 
-  const { data, error } = await (supabaseAdmin() as unknown as SupabaseClient).rpc("delete_own_comment", {
-    p_id: id,
-    p_owner_hash: hashToken(ownerToken),
-  });
+  const byToken = typeof ownerToken === "string" && ownerToken.length >= 16;
+  const visitor = byToken ? null : await visitorOr();
+  if (typeof visitor === "string") return answer(visitor);
+
+  const { data, error } = visitor
+    ? await admin().rpc("delete_visitor_comment", { p_visitor: visitor.id, p_id: id })
+    : await admin().rpc("delete_own_comment", { p_id: id, p_owner_hash: hashToken(String(ownerToken)) });
   if (error) {
     console.error(`[comments] delete ${id}: ${error.message}`);
     return answer(feedbackReason(error));
   }
-  // Not the writer's (or already gone): the same answer either way.
-  return data === true ? NextResponse.json({ ok: true }, { headers: NO_STORE }) : answer("not_found", 404);
+  // Somebody else's, or already gone: the same answer either way.
+  return data === true ? NextResponse.json({ ok: true }, { headers: NO_STORE }) : answer("not_found");
 }

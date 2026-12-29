@@ -41,6 +41,10 @@ import {
   EXTRA_LOCATION_FEE_UZS, MAX_LOCATIONS, hasSurcharge, locationSurchargeUzs,
 } from "@/src/lib/locations";
 import type { Locale } from "@/src/lib/i18n/config";
+import { linkBookingsToTelegram } from "@/src/lib/visitor/booking-updates";
+import { BOOKING_CLAIM_COOKIE, BOOKING_CLAIM_MAX_AGE, addBookingClaim } from "@/src/lib/visitor/booking-claim";
+import { claimBookings } from "@/src/lib/visitor/data";
+import { currentVisitor } from "@/src/lib/visitor/session";
 
 interface Payload {
   packageId?: string;
@@ -477,7 +481,27 @@ export async function POST(req: NextRequest) {
   const botUser = process.env.TELEGRAM_BOT_USERNAME;
   const botLink = botUser ? `https://t.me/${botUser}?start=${ref}` : null;
 
-  return NextResponse.json(
+  // Accounts (2026-12-29). Booking needs none. Signed in: the booking goes on
+  // the account now. Not signed in: a signed cookie lets a sign-in within the
+  // day do it, which is what the confirmation screen suggests. Neither can
+  // fail the booking.
+  let savedToAccount = false;
+  let claim: string | null = null;
+  try {
+    const visitor = await currentVisitor();
+    if (visitor) {
+      savedToAccount = (await claimBookings(visitor.id, [ref])).length > 0;
+      if (savedToAccount && visitor.telegramId) {
+        const chat = visitor.telegramId;
+        after(() => linkBookingsToTelegram(visitor.id, chat, locale));
+      }
+    }
+    if (!savedToAccount) claim = addBookingClaim(req.cookies.get(BOOKING_CLAIM_COOKIE)?.value, ref);
+  } catch (e) {
+    console.error(`[booking] account: ${e instanceof Error ? e.message : String(e)}`);
+  }
+
+  const res = NextResponse.json(
     {
       ok: true,
       reference: ref,
@@ -486,9 +510,20 @@ export async function POST(req: NextRequest) {
       priceLabel,
       durationMinutes,
       botLink,
+      savedToAccount,
     },
     { status: 201 }
   );
+  if (claim) {
+    res.cookies.set(BOOKING_CLAIM_COOKIE, claim, {
+      path: "/",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: BOOKING_CLAIM_MAX_AGE,
+    });
+  }
+  return res;
 }
 
 // Admin notification. Inline buttons rather than approve/decline URLs: a URL

@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import { locales, isLocale, type Locale } from "@/src/lib/i18n/config";
 import { getDictionary } from "@/src/lib/i18n/dictionaries";
 import { LanguageProvider } from "@/src/lib/i18n/LanguageProvider";
+import { AccountProvider } from "@/src/components/account/AccountProvider";
 import BottomNav from "@/src/components/common/BottomNav";
 import { NavLoadingProvider } from "@/src/lib/nav-loading";
 
@@ -49,8 +50,10 @@ export default async function LocaleLayout({
   return (
     <LanguageProvider locale={locale as Locale} dict={dict}>
       <NavLoadingProvider>
-        {children}
-        <BottomNav />
+        <AccountProvider>
+          {children}
+          <BottomNav />
+        </AccountProvider>
       </NavLoadingProvider>
     </LanguageProvider>
   );

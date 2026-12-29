@@ -19,12 +19,15 @@
 import {
   Suspense, memo, useCallback, useEffect, useMemo, useRef, useState,
 } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Check, ChevronDown, CircleAlert, Clock, MapPin, MessageCircle, Phone, Send,
   User, Users, X,
 } from "lucide-react";
 
+import { useAccount } from "@/src/components/account/AccountProvider";
+import SignInButtons from "@/src/components/account/SignInButtons";
 import StickyHeader from "@/src/components/common/StickyHeader";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
 import {
@@ -254,7 +257,7 @@ function BookingInner({ packages, taken, blackouts, eventSlots, availability, ov
   const [openStep, setOpenStep] = useState<StepId>(presetPackage ? 2 : 1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ ref: string; botLink: string | null } | null>(null);
+  const [done, setDone] = useState<{ ref: string; botLink: string | null; saved: boolean } | null>(null);
   const [website, setWebsite] = useState(""); // honeypot
 
   /**
@@ -770,7 +773,7 @@ function BookingInner({ packages, taken, blackouts, eventSlots, availability, ov
         throw new Error(data?.error ?? "failed");
       }
 
-      setDone({ ref: data.reference, botLink: data.botLink ?? null });
+      setDone({ ref: data.reference, botLink: data.botLink ?? null, saved: data.savedToAccount === true });
     } catch {
       setError(t("book.error"));
     } finally {
@@ -783,6 +786,7 @@ function BookingInner({ packages, taken, blackouts, eventSlots, availability, ov
       <Confirmation
         reference={done.ref}
         botLink={done.botLink}
+        saved={done.saved}
         state={state}
         packageName={selected?.name ?? ""}
         durationLabel={selected?.durationLabel ?? ""}
@@ -2000,9 +2004,11 @@ const StatusBar = memo(function StatusBar(
 
 // Confirmation
 
-function Confirmation({ reference, botLink, state, packageName, durationLabel, totalUzs, onReset }: {
+function Confirmation({ reference, botLink, saved, state, packageName, durationLabel, totalUzs, onReset }: {
   reference: string;
   botLink: string | null;
+  /** It is on their account: they were signed in. */
+  saved: boolean;
   state: BookingState;
   /** Already resolved and localised — the confirmation should not re-derive it
    *  from one of two package shapes. */
@@ -2012,6 +2018,7 @@ function Confirmation({ reference, botLink, state, packageName, durationLabel, t
   onReset: () => void;
 }) {
   const { t, locale } = useT();
+  const account = useAccount();
   const [copied, setCopied] = useState(false);
 
   const receipt = [
@@ -2051,23 +2058,54 @@ function Confirmation({ reference, botLink, state, packageName, durationLabel, t
           <p className="text-xl font-bold tracking-wider mt-0.5">{reference}</p>
         </div>
 
-        {/* The primary CTA, deliberately. A bot cannot message someone who has
-            not pressed Start, so this tap is the ONLY way the client can get
-            automatic updates — and this screen is the moment of highest intent.
-            Roughly a third won't tap, which is what the phone number is for. */}
-        {botLink && (
-          <a
-            href={botLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-glass-primary w-full min-h-13 py-3.5 flex flex-col items-center justify-center gap-0.5"
-          >
-            <span className="flex items-center gap-2 text-sm font-bold">
-              <Send className="w-4 h-4" />
-              {t("book.getUpdates")}
-            </span>
-            <span className="text-[10px] opacity-70">{t("book.getUpdatesSub")}</span>
-          </a>
+        {/* The primary CTA, deliberately: this screen is the moment of highest
+            intent. A bot cannot message someone who has not allowed it, so the
+            client gets automatic updates in one of two ways: signing in with
+            Telegram, which also saves the booking to an account (2026-12-29),
+            or pressing Start in the bot, without one. Roughly a third will do
+            neither, which is what the phone number is for.
+
+            Signed in already: the booking is on the account, and only the bot
+            is left to offer. */}
+        {saved ? (
+          <>
+            <Link
+              href={`/${locale}/account`}
+              className="btn-glass w-full min-h-12 flex items-center justify-center gap-2 text-sm font-semibold"
+            >
+              <Check className="w-4 h-4 text-accent-warm" />
+              {t("account.bookingSaved")}
+            </Link>
+            {botLink && !account.visitor?.methods.includes("telegram") && (
+              <a
+                href={botLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-glass-primary w-full min-h-12 flex items-center justify-center gap-2 text-sm font-bold"
+              >
+                <Send className="w-4 h-4" />
+                {t("book.getUpdates")}
+              </a>
+            )}
+          </>
+        ) : (
+          <div className="flex w-full flex-col gap-3 rounded-xl border border-border bg-foreground/3 p-4">
+            <div>
+              <h3 className="text-[15px] font-bold">{t("account.saveBooking")}</h3>
+              <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{t("account.saveBookingBody")}</p>
+            </div>
+            <SignInButtons next={`/${locale}/account`} />
+            {botLink && (
+              <a
+                href={botLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[13px] font-medium text-muted-foreground underline-offset-2 transition hover:text-foreground hover:underline"
+              >
+                {t("account.updatesOnly")}
+              </a>
+            )}
+          </div>
         )}
 
         <button

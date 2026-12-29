@@ -6,15 +6,14 @@
 // unlocked. It cannot create, delete, or touch a photograph in any other
 // gallery, and "delete" is a word in a column — nothing here removes anything.
 //
-// Authorisation is the same cookie the photos route checks, for the same
+// Authorisation is the same check the photos route makes, for the same
 // reason: the mark is as private as the photograph it is about.
 
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { getClientGallery } from "@/src/lib/client-galleries";
-import { accessCookieName, verifyAccessCookie } from "@/src/lib/gallery-access";
+import { galleryAccess } from "@/src/lib/gallery-access";
 import { parseMarkInput } from "@/src/lib/photo-marks";
 import { supabaseAdmin } from "@/src/lib/supabase";
 
@@ -45,12 +44,8 @@ export async function POST(
   // check, which is a decision made there and mirrored here rather than
   // invented: if that gallery's photographs are readable without a code, so
   // are its marks.
-  if (gallery.visibility === "private") {
-    const jar = await cookies();
-    const cookie = jar.get(accessCookieName(gallery.slug))?.value;
-    if (!verifyAccessCookie(gallery.slug, cookie)) {
-      return NextResponse.json({ error: "locked" }, { status: 401 });
-    }
+  if (gallery.visibility === "private" && !(await galleryAccess(gallery))) {
+    return NextResponse.json({ error: "locked" }, { status: 401 });
   }
 
   let body: unknown;

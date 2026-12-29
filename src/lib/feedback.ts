@@ -1,5 +1,5 @@
-// Reviews and comments: the server side. What the pages read, the tokens the
-// comment form carries, and the messages to Telegram.
+// Reviews and comments: the server side. What the pages read, and the messages
+// to Telegram.
 //
 // The tables and functions are in 20261228120000_reviews_and_comments.sql;
 // what the browser shares with this, in feedback-shared.ts. Writes go through
@@ -8,7 +8,7 @@
 
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { photoFromRow } from "./albums";
@@ -116,62 +116,13 @@ export function clientReviewFrom(raw: unknown): ClientReviewView | null {
 }
 
 // ---------------------------------------------------------------------------
-// Hashes and tokens
+// Comments
 // ---------------------------------------------------------------------------
 
-/** The visitor's address, salted and hashed: the limits use it, nothing shows it. */
-export function hashIp(ip: string | null): string {
-  return createHash("sha256")
-    .update((ip ?? "unknown") + (process.env.IP_HASH_SALT ?? ""))
-    .digest("hex");
-}
-
-/** A random token the writer's browser keeps, to delete their comment later. */
-export function newOwnerToken(): string {
-  return randomBytes(24).toString("base64url");
-}
-
+/** For the comments of 2026-12-28 and 29, left without an account: the browser
+ *  that wrote one kept a token that lets it delete it. */
 export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
-}
-
-function formSecret(): string | null {
-  const s = process.env.FEEDBACK_SECRET || process.env.GALLERY_COOKIE_SECRET;
-  return s && s.length >= 16 ? s : null;
-}
-
-/** A form must be at least this old before it is sent: a person types, a script does not. */
-const FORM_MIN_SECONDS = 3;
-/** And at most this old: a tab left open a week asks for a fresh one. */
-const FORM_MAX_SECONDS = 7 * 24 * 3600;
-
-function formSignature(slug: string, issued: number, secret: string): string {
-  return createHmac("sha256", secret).update(`comment:${slug.toLowerCase()}:${issued}`).digest("base64url");
-}
-
-/** "<unix seconds>.<signature>", handed out with the comments. */
-export function issueFormToken(slug: string, now = Date.now()): string | null {
-  const secret = formSecret();
-  if (!secret) return null;
-  const issued = Math.floor(now / 1000);
-  return `${issued}.${formSignature(slug, issued, secret)}`;
-}
-
-export type FormCheck = "ok" | "early" | "stale" | "bad";
-
-export function checkFormToken(slug: string, token: unknown, now = Date.now()): FormCheck {
-  const secret = formSecret();
-  if (!secret || typeof token !== "string") return "bad";
-  const [issuedRaw, sig] = token.split(".");
-  const issued = Number(issuedRaw);
-  if (!Number.isInteger(issued) || !sig) return "bad";
-  const want = Buffer.from(formSignature(slug, issued, secret));
-  const got = Buffer.from(sig);
-  if (want.length !== got.length || !timingSafeEqual(want, got)) return "bad";
-  const age = Math.floor(now / 1000) - issued;
-  if (age < FORM_MIN_SECONDS) return "early";
-  if (age > FORM_MAX_SECONDS) return "stale";
-  return "ok";
 }
 
 // ---------------------------------------------------------------------------

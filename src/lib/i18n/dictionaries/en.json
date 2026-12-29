@@ -178,7 +178,6 @@
     "priceChanged": "The price has changed to {price}. Check the summary and confirm again.",
     "doneBody": "I'll confirm within 24 hours.",
     "getUpdates": "Get updates on Telegram",
-    "getUpdatesSub": "Tap Start and I'll message you here",
     "locationFee": "Studio hire, {price} per hour, added to your total",
     "studioHire": "Studio hire",
     "showOtherLocations": "Somewhere else? Show all locations",
@@ -392,6 +391,7 @@
     "open": "Open gallery",
     "wrong": "That code didn't work. Check it and try again.",
     "tooMany": "Too many tries. Wait fifteen minutes, or message me below.",
+    "signIn": "Saved it to your account? Sign in",
     "noCode": "No code, or it stopped working?",
     "expiredHelp": "Ask me to restore it",
     "telegram": "Message me on Telegram",
@@ -517,7 +517,8 @@
       "booking": "Booking platform",
       "open": "I'm open to early clients, collaborations and fresh ideas. If you'd like to build something together or just say hi, I'd love to hear from you.",
       "reach": "Write to me on Telegram",
-      "studio": "Online Studio"
+      "studio": "Online Studio",
+      "privacy": "Privacy"
     },
     "plan": {
       "kicker": "Book a photo session in Tashkent",
@@ -664,7 +665,7 @@
     "title": "Comments",
     "albumPlaceholder": "Say something about this album",
     "photoPlaceholder": "Say something about this photo",
-    "namePlaceholder": "Your name",
+    "postingAs": "Posting as {name}",
     "post": "Post",
     "empty": "No comments yet. Be the first.",
     "emptyPhoto": "No comments on this photo yet.",
@@ -679,16 +680,81 @@
     "retry": "Try again",
     "showMore": "Show more",
     "errors": {
-      "name": "Add your name.",
       "body": "Write a little more.",
       "links": "Links can't go in comments.",
       "rate_limited": "That's a lot of comments. Try again in a few minutes.",
       "duplicate": "You've already posted this.",
-      "early": "One moment, then post again.",
       "photo_not_found": "This photo is no longer in the album.",
       "not_found": "This album is no longer on the site.",
       "notSetUp": "Comments aren't switched on yet.",
       "failed": "Couldn't post it. Check the connection and try again."
     }
+  },
+  "account": {
+    "signIn": "Sign in",
+    "yours": "Your account",
+    "opening": "Opening…",
+    "withTelegram": "Continue with Telegram",
+    "withGoogle": "Continue with Google",
+    "privacy": "What's kept about you",
+    "reason": {
+      "account": {
+        "title": "Sign in",
+        "body": "Your galleries, bookings and comments in one place, on any device."
+      },
+      "comment": {
+        "title": "Sign in to comment",
+        "body": "What you wrote will be here when you're back."
+      },
+      "gallery": {
+        "title": "Save this gallery",
+        "body": "Sign in, and it opens on any device without the code."
+      }
+    },
+    "problems": {
+      "unavailable": "That one isn't available right now. Try the other one.",
+      "failed": "The sign-in didn't go through. Try again.",
+      "exists": "That one is already used by another account."
+    },
+    "openInBrowser": "Open in your browser",
+    "copyLink": "Copy the link",
+    "insideAndroid": "Google doesn't work inside this app, only in your browser.",
+    "insideIos": "Google doesn't work inside this app. Open the link in Safari or Chrome.",
+    "editName": "Change name",
+    "nameLabel": "Your name",
+    "save": "Save",
+    "nameError": "Up to 40 characters, no links.",
+    "saveFailed": "That didn't work. Check the connection and try again.",
+    "saveGallery": "Keep this gallery in your account and open it without the code.",
+    "saveBooking": "Save this booking",
+    "saveBookingBody": "Sign in to see it any time. With Telegram, I can message you when it's confirmed.",
+    "updatesOnly": "Just send me updates, no account",
+    "bookingSaved": "Saved to your account",
+    "galleries": "Your galleries",
+    "galleriesEmpty": "Open a private gallery with its code and it will stay here.",
+    "galleryClosed": "Closed",
+    "bookings": "Bookings",
+    "bookingsEmpty": "Nothing booked yet.",
+    "book": "Book a shoot",
+    "status": {
+      "pending": "Waiting",
+      "confirmed": "Confirmed",
+      "declined": "Declined",
+      "cancelled": "Cancelled",
+      "expired": "Expired",
+      "completed": "Done"
+    },
+    "comments": "Your comments",
+    "methods": "Ways to sign in",
+    "connect": "Connect",
+    "connected": "Connected",
+    "disconnect": "Disconnect",
+    "disconnectYes": "Yes, disconnect",
+    "signOut": "Sign out",
+    "delete": "Delete account",
+    "deleteAsk": "Your sign-in, saved galleries and comments will be deleted for good. Bookings stay with me.",
+    "deleteYes": "Yes, delete it",
+    "deleteStudio": "This sign-in also opens the Studio, so it can't be deleted here.",
+    "loadFailed": "Your account didn't load."
   }
 }

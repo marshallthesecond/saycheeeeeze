@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
+import AccountButton from "@/src/components/account/AccountButton";
 import LanguageSwitcher from "@/src/components/common/LanguageSwitcher";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
 
@@ -121,6 +122,12 @@ export default function StickyHeader({
         )
       )}
 
+      {/* The account (2026-12-29): after the chevron on a phone, where the
+          centred wordmark leaves room, and beside the languages from 640px. */}
+      <div className="sm:hidden" style={{ pointerEvents: "auto" }}>
+        <AccountButton />
+      </div>
+
       {variant === "wordmark" ? (
         /* Absolutely centred so the back chevron and language switcher don't
            push it off-axis. aria-hidden on the wrapper isn't needed — it's the
@@ -130,7 +137,8 @@ export default function StickyHeader({
         // which on an album page is exactly where it first paints.
         <span
           className="absolute left-1/2 -translate-x-1/2 top-[calc(env(safe-area-inset-top)+0.3125rem)] h-7.5 px-3 rounded-full flex items-center max-w-[55%] truncate
-                     font-mono text-[11px] uppercase tracking-[0.22em] text-fg-muted backdrop-blur-md transition-colors"
+                     font-mono text-[11px] uppercase tracking-[0.22em] text-fg-muted backdrop-blur-md transition-colors
+                     max-[359px]:px-1 max-[359px]:tracking-[0.08em]"
           style={{ backgroundColor: progress > 0.5 ? "transparent" : BACK_PILL }}
         >
           {title}
@@ -144,8 +152,11 @@ export default function StickyHeader({
         </span>
       )}
 
-      {/* Language switcher — stays tappable even while the bar is transparent. */}
-      <div className="ml-auto" style={{ pointerEvents: "auto" }}>
+      {/* Stay tappable even while the bar is transparent. */}
+      <div className="ml-auto flex items-center gap-2" style={{ pointerEvents: "auto" }}>
+        <div className="hidden sm:block">
+          <AccountButton />
+        </div>
         <LanguageSwitcher />
       </div>
     </header>

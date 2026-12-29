@@ -333,7 +333,12 @@
     "usedOne": "used once, last on {date}",
     "usedMany": "used {n} times, last on {date}",
     "revoke": "Turn off",
-    "revokeConfirm": "Yes, turn it off"
+    "revokeConfirm": "Yes, turn it off",
+    "people": "Saved to an account",
+    "peopleBlurb": "They open the gallery on any device without the code, even after you turn the code off. Remove someone and it closes for them at once. The code would let them back in, so turn that off too.",
+    "personSeen": "saved {saved}, last opened {opened}",
+    "removePerson": "Remove",
+    "removePersonConfirm": "Yes, remove"
   },
   "errors": {
     "failed": "That didn't work and nothing was changed. Try again.",

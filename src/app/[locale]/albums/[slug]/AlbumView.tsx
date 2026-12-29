@@ -215,6 +215,7 @@ const TIER_FALLBACK: Record<DownloadTier, string> = {
 export default function AlbumView({
   album,
   note = null,
+  notice = null,
   downloadTiers = DEFAULT_DOWNLOAD_TIERS,
   downloadEnabled = true,
   onMark,
@@ -240,6 +241,8 @@ export default function AlbumView({
    *  sibling above <AlbumView> because the fixed top bar covers anything
    *  rendered before the hero. */
   note?: string | null;
+  /** A strip under the note, client galleries only: saving it to an account. */
+  notice?: React.ReactNode;
   /**
    * Turns on the whole marking feature: three buttons per photograph and the
    * filter above the grid.
@@ -468,6 +471,14 @@ export default function AlbumView({
     },
     [setPhotos, grouped],
   );
+  // Back from signing in to post a comment on a photo: that photo, with its
+  // comments open and the words still in the box (useAlbumComments).
+  const returnedTo = commentsApi.returned?.photoId ?? null;
+  useEffect(() => {
+    if (!hydrated || !returnedTo) return;
+    const frame = requestAnimationFrame(() => openPhotoComments(returnedTo));
+    return () => cancelAnimationFrame(frame);
+  }, [hydrated, returnedTo, openPhotoComments]);
   const toggleComments = useCallback(() => {
     setIsSlideshow(false);
     setCommentsOpen((v) => !v);
@@ -768,6 +779,7 @@ export default function AlbumView({
           {note}
         </p>
       )}
+      {notice}
 
       {/* Actions: one small glass bar, in the manner of the BottomNav. Icons
           only on a phone; the words come back from 640px. From 1024px the

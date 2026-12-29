@@ -425,6 +425,27 @@ export async function revokePasskey(form: FormData): Promise<void> {
   refresh();
 }
 
+/** Takes a gallery off one person's account: it closes for them at once (2026-12-29). */
+export async function removePerson(form: FormData): Promise<void> {
+  const session = await requireStudio();
+  const own = await ownGallery(str(form, "galleryId"));
+  const person = str(form, "person");
+  if (!own || !/^[0-9a-f-]{36}$/i.test(person)) return;
+
+  const supabase = await studioSupabase();
+  const { error } = await supabase.rpc("studio_remove_person", {
+    p_account: session.account.id,
+    p_gallery: own.id,
+    p_visitor: person,
+  });
+  // studio:not_found: they had already removed the gallery, or the account.
+  if (error && !/studio:not_found/.test(error.message)) {
+    console.error(`Studio: removing a person from "${own.slug}" failed: ${error.message}`);
+  }
+
+  refresh();
+}
+
 // ---------------------------------------------------------------------------
 // Delete
 // ---------------------------------------------------------------------------
