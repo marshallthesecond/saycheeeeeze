@@ -12,7 +12,9 @@ import { nextExpiry } from "@/src/lib/bunny-sign";
 import type { LadderSources } from "@/src/lib/ladder";
 import { photoLadder } from "@/src/lib/photo-files";
 import { supabaseAdmin } from "@/src/lib/supabase";
+import { methodOf } from "./config";
 import { identityFacts } from "./session";
+import { visitorSupabase } from "./supabase";
 
 const admin = () => supabaseAdmin() as unknown as SupabaseClient;
 
@@ -86,21 +88,53 @@ export async function setVisitorName(visitorId: string, name: string): Promise<s
 }
 
 /**
- * Deletes the login and everything that hangs on it. "studio" when the login
- * is also a Studio member's: Supabase joins a Google sign-in to an existing
+ * Deletes the account and everything that hangs on it. True when it is gone.
+ *
+ * One login can be two things. Supabase joins a Google sign-in to an existing
  * login with the same email, so the photographer signing in here with Google
- * IS the Studio's owner, and deleting that would lock them out of it.
+ * does it on the Studio's own login. Theirs is deleted all the same: the
+ * account on the site goes, with Google and Telegram, and what stays is the
+ * email and password that open the Studio.
  */
-export async function deleteVisitor(visitorId: string): Promise<"ok" | "studio" | "failed"> {
+export async function deleteVisitor(visitorId: string): Promise<boolean> {
   const member = await admin().from("account_members").select("user_id").eq("user_id", visitorId).limit(1);
-  if (member.error) return "failed";
-  if ((member.data ?? []).length > 0) return "studio";
-  const { error } = await supabaseAdmin().auth.admin.deleteUser(visitorId);
+  if (member.error) {
+    console.error(`[visitor] delete ${visitorId}: ${member.error.message}`);
+    return false;
+  }
+  const opensStudio = (member.data ?? []).length > 0;
+
+  // Either way the row in `visitors` takes the saved galleries and comments with it.
+  const { error } = opensStudio
+    ? await admin().from("visitors").delete().eq("id", visitorId)
+    : await supabaseAdmin().auth.admin.deleteUser(visitorId);
   if (error) {
     console.error(`[visitor] delete ${visitorId}: ${error.message}`);
-    return "failed";
+    return false;
   }
-  return "ok";
+  if (opensStudio) await disconnectAll();
+  return true;
+}
+
+/**
+ * Takes Google and Telegram off the login of this request, and ends its
+ * session on the site. The account is gone by now, so a failure here is
+ * logged and no more: signing in again would only start a new, empty account.
+ */
+async function disconnectAll(): Promise<void> {
+  try {
+    const { auth } = await visitorSupabase();
+    const { data, error } = await auth.getUserIdentities();
+    if (error) console.error(`[visitor] disconnect: ${error.message}`);
+    for (const identity of data?.identities ?? []) {
+      if (!methodOf(identity.provider)) continue;
+      const gone = await auth.unlinkIdentity(identity);
+      if (gone.error) console.error(`[visitor] disconnect ${identity.provider}: ${gone.error.message}`);
+    }
+    await auth.signOut({ scope: "local" });
+  } catch (e) {
+    console.error(`[visitor] disconnect: ${e instanceof Error ? e.message : String(e)}`);
+  }
 }
 
 // ---------------------------------------------------------------------------

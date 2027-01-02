@@ -15,7 +15,8 @@
 //                             which is already installed because this script
 //                             runs on it — Windows has no openssl:
 //                               node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-//   NEXT_PUBLIC_SITE_URL      https://saycheeeeeze.vercel.app
+//   NEXT_PUBLIC_SITE_URL      https://www.saycheeeeeze.studio (with www: Telegram
+//                             does not follow the address without it)
 //
 // The secret must also be set in the Vercel dashboard, or the deployed route
 // refuses every update. The URL must be https and public; localhost will be
@@ -25,7 +26,9 @@ import process from "node:process";
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "")
+  .replace(/\/+$/, "")
+  .replace(/^https?:\/\/(www\.)?saycheeeeeze\.studio$/i, "https://www.saycheeeeeze.studio");
 
 const argv = process.argv.slice(2);
 const wants = (flag) => argv.includes(flag);

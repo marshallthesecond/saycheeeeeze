@@ -32,7 +32,8 @@ import { BEST_PICKS_PLACE } from "@/src/lib/placements";
 import type { AlbumTarget, StudioPhoto } from "@/src/lib/studio/gallery";
 import type { GallerySet } from "@/src/lib/gallery-sets";
 import type { PlaceOption, Placed } from "./PhotoActions";
-import { copyText, detailsText, shareLink, type DetailRow } from "./photo-info";
+import { useShareSheet } from "@/src/components/common/ShareSheet";
+import { copyText, detailsText, shareTargetOf, type DetailRow } from "./photo-info";
 import type { PhotoOps } from "./photo-ops";
 
 const FIELD =
@@ -149,6 +150,7 @@ export default function PhotoPanel(props: PhotoPanelProps) {
 
 function PanelBody({
   photo,
+  galleryTitle,
   isClient,
   detailsReady,
   link,
@@ -177,6 +179,7 @@ function PanelBody({
   // One message per part of the panel: "name", "description", "tags", ...
   const [notes, setNotes] = useState<Record<string, { ok: boolean; text: string }>>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const share = useShareSheet();
 
   const note = (part: string, ok: boolean, text: string) => setNotes((n) => ({ ...n, [part]: { ok, text } }));
   const clear = (part: string) =>
@@ -553,12 +556,7 @@ function PanelBody({
               type="button"
               disabled={!link || busy !== null}
               onClick={() =>
-                link &&
-                run("copy", async () => {
-                  const r = await shareLink(link, photo.name);
-                  if (r === "copied") note("copy", true, t("gallery.photos.actions.linkCopied"));
-                  return r === "failed" ? "failed" : undefined;
-                })
+                link && share.open(shareTargetOf(photo, link, galleryTitle, isClient ? t("share.needsCode") : undefined))
               }
               className={SMALL_QUIET}
             >
@@ -629,6 +627,7 @@ function PanelBody({
           </div>
         </div>
       </div>
+      {share.sheet}
     </div>
   );
 }

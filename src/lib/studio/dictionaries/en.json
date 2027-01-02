@@ -8,6 +8,7 @@
     "signOut": "Sign out",
     "language": "Language",
     "reviews": "Reviews",
+    "visitors": "Visitors",
     "uploads": "Uploads"
   },
   "login": {
@@ -689,6 +690,13 @@
       "coverNotPublic": "The cover isn't in a published album. Choose another, or publish its album.",
       "notSetUp": "This needs a database update: run supabase/migrations/20261120120000_service_content.sql.",
       "cardNotPublic": "A photo on the Home card isn't in a published album. Choose another, or publish its album."
+    },
+    "samples": {
+      "title": "Samples tab",
+      "blurb": "Tick the albums whose photos fill this page's Samples tab. Their photos are mixed together, starting with the album ticked first.",
+      "none": "No albums ticked: the page has no Samples tab.",
+      "noAlbums": "There are no published albums yet.",
+      "photos": "{n} photos"
     }
   },
   "about": {
@@ -791,5 +799,129 @@
       "notSetUp": "The database update isn't run yet.",
       "failed": "Couldn't save. Try again."
     }
+  },
+  "visits": {
+    "title": "Visitors",
+    "period": "Period",
+    "days": "{n} days",
+    "now": "{n} on the site now",
+    "was": "{n} the {days} days before",
+    "notSetUp": "Counting visitors needs the database update 20270102120000_site_visits.sql. Run it in Supabase's SQL editor, then reload this page.",
+    "empty": "Nobody counted yet. Counting starts once this version is on the live site, and numbers show up here right away.",
+    "help": {
+      "label": "How visitors are counted",
+      "text": "One person is one visitor a day, on each device. Your own visits aren't counted on a browser where you've opened this page, and neither are search engines. No cookies, and nothing about who anyone is."
+    },
+    "tiles": {
+      "visitors": "Visitors",
+      "views": "Pages looked at",
+      "opened": "Opened the booking form",
+      "booked": "Sent a booking"
+    },
+    "chart": {
+      "byDay": "Visitors by day",
+      "byWeek": "Visitors by week",
+      "visitors": "Visitors: {n}",
+      "views": "Pages: {n}",
+      "hint": "Use the left and right arrow keys to go through the days.",
+      "table": "Show as a table",
+      "day": "When"
+    },
+    "funnel": {
+      "title": "From a visit to a booking",
+      "visitors": "Came to the site",
+      "opened": "Opened the booking form",
+      "picked": "Picked a day",
+      "booked": "Sent a booking"
+    },
+    "sources": {
+      "title": "Where they come from",
+      "helpLabel": "About where people come from",
+      "help": "Telegram and some other apps don't say where a link was opened: those visits are under Direct. When you post a link yourself, add ?from=olx to its end (any word works) and its visitors show up here under that name.",
+      "booked": "bookings: {n}",
+      "names": {
+        "direct": "Direct or unknown",
+        "instagram": "Instagram",
+        "telegram": "Telegram",
+        "google": "Google",
+        "yandex": "Yandex",
+        "facebook": "Facebook",
+        "whatsapp": "WhatsApp",
+        "tiktok": "TikTok",
+        "youtube": "YouTube",
+        "vk": "VK",
+        "pinterest": "Pinterest",
+        "olx": "OLX",
+        "bing": "Bing",
+        "duckduckgo": "DuckDuckGo",
+        "chatgpt": "ChatGPT",
+        "claude": "Claude"
+      }
+    },
+    "pages": {
+      "title": "What they look at",
+      "home": "Home",
+      "about": "About",
+      "book": "Booking form",
+      "account": "Account",
+      "privacy": "Privacy",
+      "galleries": "Private galleries"
+    },
+    "did": {
+      "title": "What they do",
+      "empty": "Nothing yet.",
+      "telegram": "Went to your Telegram",
+      "instagram": "Went to your Instagram",
+      "samples": "Opened a session's samples",
+      "download": "Downloaded photos",
+      "share": "Shared"
+    },
+    "channels": {
+      "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
+      "story": "Story",
+      "link": "Link",
+      "qr": "QR code",
+      "device": "Another app",
+      "photo": "Photo",
+      "photos": "Several photos"
+    },
+    "devices": {
+      "title": "On what",
+      "phone": "Phone",
+      "tablet": "Tablet",
+      "computer": "Computer"
+    },
+    "locales": "In which language",
+    "places": "From where"
+  },
+  "share": {
+    "album": "Share the album",
+    "photo": "Share the photo",
+    "photos": "Share {n} photos",
+    "story": "Story",
+    "storyHint": "A picture for your Instagram story",
+    "making": "Making…",
+    "saved": "Saved",
+    "savedLong": "Picture saved. Add it to your story from your photos.",
+    "link": "Link",
+    "linkHint": "Copy the link",
+    "copied": "Copied",
+    "copiedLong": "Link copied",
+    "copyFailed": "Couldn't copy the link. Try again.",
+    "file": "Photo",
+    "fileHint": "Send the picture itself",
+    "more": "More",
+    "moreHint": "Your other apps",
+    "sendPhotos": "Send {n} photos",
+    "preparing": "Getting them ready…",
+    "orLink": "Or send a link to the album:",
+    "onlyLink": "This browser can't send the photos themselves, only a link to the album.",
+    "filesFailed": "Couldn't send the photos. Try again.",
+    "storyFailed": "Couldn't make the picture. Try again.",
+    "turn": "Turn the card over for a QR code",
+    "turnBack": "Turn the card back",
+    "qr": "QR code with the link",
+    "needsCode": "They'll need the gallery's code to open it."
   }
 }

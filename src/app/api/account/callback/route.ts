@@ -53,10 +53,17 @@ export async function GET(req: NextRequest) {
   const code = searchParams.get("code");
   if (!code) {
     const error = searchParams.get("error");
-    if (error && error !== "access_denied") {
-      console.error(`[sign-in] ${error}: ${searchParams.get("error_code")} ${searchParams.get("error_description")}`);
+    const errorCode = searchParams.get("error_code");
+    const problem = problemOf(error, errorCode);
+    // Everything but a pressed Cancel. Supabase calls its own refusals
+    // "access_denied" too, so the word alone does not tell them apart.
+    if (error && problem !== "cancelled") {
+      console.error(`[sign-in] ${error}: ${errorCode} ${searchParams.get("error_description")}`);
+      if (errorCode === "signup_disabled") {
+        console.error('[sign-in] Turn on "Allow new users to sign up" in Supabase: Authentication, Sign In / Providers.');
+      }
     }
-    return back(problemOf(error, searchParams.get("error_code")));
+    return back(problem);
   }
 
   const supabase = await visitorSupabase();

@@ -18,7 +18,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarDays, Camera, Check, ChevronLeft, ChevronRight, MessageCircle, Plus, X } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Camera, Check, ChevronLeft, ChevronRight, MessageCircle, Plus, X } from "lucide-react";
 import PhotoFrame from "@/src/components/common/PhotoFrame";
 import SessionCardArt from "@/src/components/home/SessionCardArt";
 import { CARD } from "@/src/components/profile/RailCards";
@@ -145,15 +145,23 @@ export function LengthPicker({
   chosen: string | null;
   onChoose: (tierId: string) => void;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const nameOf = useSessionName();
   return (
     <section aria-labelledby="plan-length-h" className="flex scroll-mt-24 flex-col gap-3" id="plan-length">
-      <div className="flex flex-col gap-0.5">
+      <div className="flex flex-col gap-1.5">
         <h3 id="plan-length-h" className="text-lg font-bold tracking-tight">
           {t("home.plan.lengthTitle", { name: nameOf(session) })}
         </h3>
-        <p className="font-serif text-[15px] italic leading-snug text-muted-foreground">{session.tagline}</p>
+        <p className="max-w-2xl text-pretty font-accent text-[12px] font-light leading-relaxed text-muted-foreground sm:text-[12.5px]">{session.tagline}</p>
+        {/* Its own page, for the photos and the details (2027-01-02). */}
+        <Link
+          href={`/${locale}/services/${session.slug}`}
+          className="group -my-1 inline-flex items-center gap-1 self-start whitespace-nowrap py-1 text-[13px] font-semibold text-accent-warm underline-offset-4 hover:underline"
+        >
+          {t("home.plan.aboutSession")}
+          <ArrowUpRight aria-hidden className="size-3.5 transition-transform group-hover:-translate-y-px group-hover:translate-x-px" strokeWidth={2.5} />
+        </Link>
       </div>
       {session.groups.map((g, gi) => (
         <div key={g.title ?? gi} className="flex flex-col gap-2">

@@ -33,7 +33,9 @@ const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const ADMIN = process.env.TELEGRAM_ADMIN_CHAT_ID;
 const BOTUSER = process.env.TELEGRAM_BOT_USERNAME;
 const SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "")
+  .replace(/\/+$/, "")
+  .replace(/^https?:\/\/(www\.)?saycheeeeeze\.studio$/i, "https://www.saycheeeeeze.studio");
 
 const findChat = process.argv.includes("--find-chat");
 

@@ -77,8 +77,8 @@ export default function StudioShell({
             <ExternalLink aria-hidden className="size-3.5" />
           </a>
 
-          <div className="-ml-2">
-            <LocaleSwitch active={locale} label={labels.language} />
+          <div>
+            <LocaleSwitch active={locale} label={labels.language} up />
           </div>
 
           <div className="border-t border-border pt-3">

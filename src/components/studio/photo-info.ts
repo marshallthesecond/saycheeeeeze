@@ -1,7 +1,9 @@
 // What the photo menu and the photo panel both need: the photo's link on the
 // site, its details as text, and copying or sharing them.
 
-import { SITE_URL } from "@/src/lib/seo";
+import { photoPageLink } from "@/src/lib/gallery";
+import type { ShareTarget } from "@/src/lib/share";
+import { SITE_URL } from "@/src/lib/site-url";
 import type { StudioPhoto } from "@/src/lib/studio/gallery";
 import { formatBytes, formatWhen } from "@/src/lib/studio/format";
 import { groupBySet, type GallerySet } from "@/src/lib/gallery-sets";
@@ -15,14 +17,16 @@ export interface SitePlace {
 }
 
 /**
- * The address that opens the gallery on this photo (?p=, as the site's own
- * Share does; ?set=&p= in a gallery divided into sets). Null while the photo
- * is hidden: the site does not show it.
+ * The address that opens the gallery on this photo, as the site's own Share
+ * makes it: /albums/sara/3f9a1c2e in an album, which shows the photo in
+ * Telegram; ?p= in a client gallery (?set=&p= when it is divided into sets).
+ * Null while the photo is hidden: the site does not show it.
  */
 export function photoLink(siteHref: string, photo: StudioPhoto, place: SitePlace | null): string | null {
   if (photo.hidden || !place) return null;
+  if (siteHref.includes("/albums/")) return photoPageLink(`${SITE_URL}${siteHref}`, photo.id);
   const query = place.set === null ? `p=${place.p}` : `set=${place.set}&p=${place.p}`;
-  return `${SITE_URL.replace(/\/$/, "")}${siteHref}?${query}`;
+  return `${SITE_URL}${siteHref}?${query}`;
 }
 
 /**
@@ -87,18 +91,13 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/**
- * The phone's share sheet where there is one; else the link is copied.
- * "cancelled" when the sheet was closed without sharing.
- */
-export async function shareLink(url: string, title: string): Promise<"shared" | "copied" | "cancelled" | "failed"> {
-  if (typeof navigator.share === "function") {
-    try {
-      await navigator.share({ title, url });
-      return "shared";
-    } catch (e) {
-      if (e instanceof DOMException && e.name === "AbortError") return "cancelled";
-    }
-  }
-  return (await copyText(url)) ? "copied" : "failed";
+/** A photo for the share pop-up. `note`: what the link needs besides itself (a client gallery's passkey). */
+export function shareTargetOf(photo: StudioPhoto, link: string, galleryTitle: string, note?: string): ShareTarget {
+  return {
+    kind: "photo",
+    url: link,
+    title: galleryTitle,
+    note,
+    photos: [{ src: "", ladder: photo.ladder, thumbhash: photo.thumbhash, width: photo.width, height: photo.height, fileName: photo.fileName }],
+  };
 }

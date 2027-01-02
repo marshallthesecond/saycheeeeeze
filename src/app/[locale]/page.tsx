@@ -12,7 +12,8 @@
 
 import type { Metadata } from "next";
 import { isLocale, type Locale } from "@/src/lib/i18n/config";
-import { businessSchema, pageMetadata } from "@/src/lib/seo";
+import { ogImages } from "@/src/lib/og-card";
+import { PAGE_COPY, businessSchema, pageMetadata } from "@/src/lib/seo";
 import { getAllAlbums, getPhotosByPaths } from "@/src/lib/albums";
 import { getGalleryIndex } from "@/src/lib/client-galleries";
 import { getSiteReviews } from "@/src/lib/feedback";
@@ -32,7 +33,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  return pageMetadata("home", locale as Locale);
+  return pageMetadata("home", locale as Locale, "", await ogImages("home", PAGE_COPY.home.title[locale as Locale]));
 }
 
 /** Five minutes, like the About page. */

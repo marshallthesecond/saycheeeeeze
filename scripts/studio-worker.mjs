@@ -51,7 +51,7 @@
 //   BUNNY_STORAGE_ZONE, BUNNY_STORAGE_API_KEY             storage
 //   BUNNY_STORAGE_HOST          optional, default storage.bunnycdn.com
 //   REVALIDATE_SECRET           to refresh the site's cache after a drop
-//   NEXT_PUBLIC_SITE_URL        which site to refresh after a drop (default https://saycheeeeeze.studio)
+//   NEXT_PUBLIC_SITE_URL        which site to refresh after a drop (default https://www.saycheeeeeze.studio)
 //   LADDER_REV                  same meaning as in build-ladder.mjs (default 1)
 //   WORKER_NAME                 optional, default this computer's name
 //   WORKER_PORT                 optional, default 7811
@@ -91,7 +91,11 @@ const STORAGE_KEY = env.BUNNY_STORAGE_API_KEY;
 const STORAGE_HOST = (env.BUNNY_STORAGE_HOST ?? "storage.bunnycdn.com")
   .replace(/^https?:\/\//, "")
   .replace(/\/$/, "");
-const SITE_URL = (env.WORKER_SITE_URL ?? env.NEXT_PUBLIC_SITE_URL ?? "https://saycheeeeeze.studio").replace(/\/+$/, "");
+// With www: the address without it forwards there, and a forwarded request
+// arrives without its secret (src/lib/site-url.ts does the same).
+const SITE_URL = (env.WORKER_SITE_URL ?? env.NEXT_PUBLIC_SITE_URL ?? "https://www.saycheeeeeze.studio")
+  .replace(/\/+$/, "")
+  .replace(/^https?:\/\/(www\.)?saycheeeeeze\.studio$/i, "https://www.saycheeeeeze.studio");
 /** For the log: which site a drop refreshed. A Studio on any other site refreshes its own. */
 const SITE_HOST = (() => {
   try {

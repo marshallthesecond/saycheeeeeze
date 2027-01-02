@@ -7,8 +7,7 @@ import type { MetadataRoute } from "next";
 import { getAllAlbumSlugs } from "@/src/lib/albums";
 import { getLiveServices } from "@/src/lib/live-services";
 import { locales, localeHreflang } from "@/src/lib/i18n/config";
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://saycheeeeeze.studio";
+import { SITE_URL } from "@/src/lib/site-url";
 
 /** One sitemap entry per locale, each pointing at all the others. */
 function localised(

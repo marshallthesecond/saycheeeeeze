@@ -4,15 +4,23 @@ import {
   IBM_Plex_Mono,
   Instrument_Serif,
   Playfair_Display,
+  Sofia_Sans_Extra_Condensed,
+  Unbounded,
 } from "next/font/google";
 import { ThemeProvider } from "@/src/components/theme-provider";
+import { SITE_URL } from "@/src/lib/site-url";
 import { DARK_ONLY } from "@/src/lib/theme";
 import "./globals.css";
 
-// Three fonts, site-wide:
+// Four fonts, site-wide, and a fifth only for pictures made for stories:
 //   IBM Plex Sans    — body copy         (--font-sans)
 //   Instrument Serif — display headings  (--font-serif)
 //   IBM Plex Mono    — eyebrows / labels (--font-mono)
+//   Unbounded        — the lines under Home's "Plan your shoot" and the name
+//                      on a shared postcard (--font-accent)
+//   Sofia Sans Extra Condensed: a cover's masthead and a poster's name in
+//                      src/lib/stories (--font-tall). Not preloaded: a visitor
+//                      who makes no story never downloads it.
 //
 // Instrument Serif has no Cyrillic, so every display headline in /ru was
 // falling back to a system serif. The root layout doesn't receive the locale,
@@ -51,11 +59,23 @@ const cyrillicSerif = Playfair_Display({
   subsets: ["cyrillic"],
 });
 
-// NEXT_PUBLIC_SITE_URL is the production domain. metadataBase resolves
-// relative OG image paths to absolute URLs, which social platforms require —
-// without it, shared links show no preview image.
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://saycheeeeeze.studio";
+// Instead of the serif italic, which looked machine-made (Marshall,
+// 2027-01-02). One family drawn for Latin and Cyrillic together, so Russian
+// gets the same letters and not a stand-in. To try another: change the import
+// and this call, the name stays --font-accent.
+const accent = Unbounded({
+  variable: "--font-accent",
+  subsets: ["latin", "cyrillic"],
+});
 
+const tall = Sofia_Sans_Extra_Condensed({
+  variable: "--font-tall",
+  subsets: ["latin", "cyrillic"],
+  preload: false,
+});
+
+// metadataBase resolves relative OG image paths to absolute URLs, which social
+// platforms require — without it, shared links show no preview image.
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
@@ -83,6 +103,8 @@ export const metadata: Metadata = {
     alternateLocale: ["en_US", "uz_UZ"],
     title: "saycheeeeeze · Photography in Tashkent",
     description: "Portraits, graduation and model tests in Tashkent.",
+    // For the pages that say nothing of their own (src/app/og).
+    images: [{ url: "/og/home.jpg", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
@@ -132,7 +154,7 @@ export default function RootLayout({
       // root layout — Next allows a root layout under a dynamic segment — and
       // read the locale from params here.
       lang="ru"
-      className={`${plexSans.variable} ${plexMono.variable} ${instrumentSerif.variable} ${cyrillicSerif.variable} antialiased`}
+      className={`${plexSans.variable} ${plexMono.variable} ${instrumentSerif.variable} ${cyrillicSerif.variable} ${accent.variable} ${tall.variable} antialiased`}
       // No "dark" class here: next-themes adds .dark or .light from the
       // system preference, in a script that runs before first paint, together
       // with style="color-scheme: …" so native controls and scrollbars match.

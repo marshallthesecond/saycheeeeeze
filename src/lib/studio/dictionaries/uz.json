@@ -8,6 +8,7 @@
     "signOut": "Chiqish",
     "language": "Til",
     "reviews": "Fikrlar",
+    "visitors": "Tashriflar",
     "uploads": "Yuklashlar"
   },
   "login": {
@@ -689,6 +690,13 @@
       "coverNotPublic": "Muqova chop etilgan albomda emas. Boshqasini tanlang yoki uning albomini chop eting.",
       "notSetUp": "Bazani yangilash kerak: supabase/migrations/20261120120000_service_content.sql ni ishga tushiring.",
       "cardNotPublic": "Bosh sahifadagi kartadagi suratlardan biri e'lon qilingan albomda emas. Boshqasini tanlang yoki uning albomini e'lon qiling."
+    },
+    "samples": {
+      "title": "Namunalar bo'limi",
+      "blurb": "Shu sahifaning Namunalar bo'limi uchun surat olinadigan albomlarni belgilang. Suratlar aralashtiriladi, birinchi belgilangan albomdan boshlab.",
+      "none": "Albom belgilanmagan: sahifada Namunalar bo'limi yo'q.",
+      "noAlbums": "Hali chop etilgan albomlar yo'q.",
+      "photos": "{n} ta surat"
     }
   },
   "about": {
@@ -791,5 +799,129 @@
       "notSetUp": "Baza yangilanishi hali ishga tushirilmagan.",
       "failed": "Saqlab bo'lmadi. Qayta urinib ko'ring."
     }
+  },
+  "visits": {
+    "title": "Tashrif buyuruvchilar",
+    "period": "Davr",
+    "days": "{n} kun",
+    "now": "Hozir saytda: {n}",
+    "was": "undan oldingi {days} kunda {n}",
+    "notSetUp": "Tashriflarni sanash uchun 20270102120000_site_visits.sql baza yangilanishi kerak. Uni Supabase SQL muharririda ishga tushiring va sahifani yangilang.",
+    "empty": "Hali hech kim sanalmagan. Bu versiya jonli saytga chiqqach sanash boshlanadi va raqamlar shu yerda darhol ko'rinadi.",
+    "help": {
+      "label": "Tashriflar qanday sanaladi",
+      "text": "Bir kishi har bir qurilmada kuniga bitta tashrif buyuruvchi. Shu sahifani ochgan brauzeringizdagi o'z tashriflaringiz sanalmaydi, qidiruv robotlari ham. Cookie yo'q va kimligi haqida hech narsa saqlanmaydi."
+    },
+    "tiles": {
+      "visitors": "Tashriflar",
+      "views": "Ko'rilgan sahifalar",
+      "opened": "Bron shaklini ochgan",
+      "booked": "Bron yuborgan"
+    },
+    "chart": {
+      "byDay": "Kunlar bo'yicha",
+      "byWeek": "Haftalar bo'yicha",
+      "visitors": "Tashriflar: {n}",
+      "views": "Sahifalar: {n}",
+      "hint": "Chap va o'ng tugmalar bilan kunlarni ko'ring.",
+      "table": "Jadval qilib ko'rsatish",
+      "day": "Qachon"
+    },
+    "funnel": {
+      "title": "Tashrifdan brongacha",
+      "visitors": "Saytga kirgan",
+      "opened": "Bron shaklini ochgan",
+      "picked": "Kunni tanlagan",
+      "booked": "Bron yuborgan"
+    },
+    "sources": {
+      "title": "Qayerdan kelishadi",
+      "helpLabel": "Odamlar qayerdan keladi",
+      "help": "Telegram va ba'zi ilovalar havola qayerda ochilganini aytmaydi: bunday tashriflar \"To'g'ridan-to'g'ri\"ga tushadi. Havolani o'zingiz joylasangiz, oxiriga ?from=olx qo'shing (istalgan so'z bo'ladi), tashriflar shu nom bilan ko'rinadi.",
+      "booked": "bronlar: {n}",
+      "names": {
+        "direct": "To'g'ridan-to'g'ri yoki noma'lum",
+        "instagram": "Instagram",
+        "telegram": "Telegram",
+        "google": "Google",
+        "yandex": "Yandex",
+        "facebook": "Facebook",
+        "whatsapp": "WhatsApp",
+        "tiktok": "TikTok",
+        "youtube": "YouTube",
+        "vk": "VK",
+        "pinterest": "Pinterest",
+        "olx": "OLX",
+        "bing": "Bing",
+        "duckduckgo": "DuckDuckGo",
+        "chatgpt": "ChatGPT",
+        "claude": "Claude"
+      }
+    },
+    "pages": {
+      "title": "Nimani ko'rishadi",
+      "home": "Bosh sahifa",
+      "about": "Men haqimda",
+      "book": "Bron shakli",
+      "account": "Akkaunt",
+      "privacy": "Maxfiylik",
+      "galleries": "Shaxsiy galereyalar"
+    },
+    "did": {
+      "title": "Nima qilishadi",
+      "empty": "Hali hech narsa.",
+      "telegram": "Telegramingizga o'tgan",
+      "instagram": "Instagramingizga o'tgan",
+      "samples": "Sessiya namunalarini ochgan",
+      "download": "Suratlarni yuklab olgan",
+      "share": "Ulashgan"
+    },
+    "channels": {
+      "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
+      "story": "Storis",
+      "link": "Havola",
+      "qr": "QR kod",
+      "device": "Boshqa ilova",
+      "photo": "Surat",
+      "photos": "Bir nechta surat"
+    },
+    "devices": {
+      "title": "Qaysi qurilmada",
+      "phone": "Telefon",
+      "tablet": "Planshet",
+      "computer": "Kompyuter"
+    },
+    "locales": "Qaysi tilda",
+    "places": "Qaysi joylardan"
+  },
+  "share": {
+    "album": "Albomni ulashish",
+    "photo": "Suratni ulashish",
+    "photos": "{n} ta suratni ulashish",
+    "story": "Storis",
+    "storyHint": "Instagram storisi uchun rasm",
+    "making": "Tayyorlanmoqda…",
+    "saved": "Saqlandi",
+    "savedLong": "Rasm saqlandi. Uni suratlaringizdan storisga qo'shing.",
+    "link": "Havola",
+    "linkHint": "Havolani nusxalash",
+    "copied": "Nusxalandi",
+    "copiedLong": "Havola nusxalandi",
+    "copyFailed": "Havolani nusxalab bo'lmadi. Qayta urinib ko'ring.",
+    "file": "Surat",
+    "fileHint": "Suratning o'zini yuborish",
+    "more": "Yana",
+    "moreHint": "Boshqa ilovalar",
+    "sendPhotos": "{n} ta suratni yuborish",
+    "preparing": "Tayyorlanmoqda…",
+    "orLink": "Yoki albom havolasini yuboring:",
+    "onlyLink": "Bu brauzer suratlarning o'zini yubora olmaydi, faqat albom havolasini.",
+    "filesFailed": "Suratlarni yuborib bo'lmadi. Qayta urinib ko'ring.",
+    "storyFailed": "Rasmni tayyorlab bo'lmadi. Qayta urinib ko'ring.",
+    "turn": "Kartani aylantiring, orqasida QR kod bor",
+    "turnBack": "Kartani qaytarish",
+    "qr": "Havolali QR kod",
+    "needsCode": "Ochish uchun galereya kodi kerak bo'ladi."
   }
 }

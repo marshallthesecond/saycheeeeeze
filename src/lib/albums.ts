@@ -974,6 +974,28 @@ export async function getProfilePictures(): Promise<ProfilePicture[]> {
  * them in step with the storage folder. The fallback below only fires if you
  * hand this an album from getAllAlbums(), which carries no photos.
  */
+/**
+ * Photos of several albums mixed together, for a service page's Samples: one
+ * from each in turn, in the order the albums are given, so a page of them
+ * shows every album and not the first one's forty. An album that is gone, or
+ * not published, is skipped. At most `max`.
+ */
+export async function getMixedAlbumPhotos(slugs: readonly string[], max: number): Promise<AlbumPhoto[]> {
+  const albums = await Promise.all(slugs.map((slug) => getAlbumBySlug(slug).catch(() => undefined)));
+  const lists = albums.map((a) => a?.photos ?? []);
+  const out: AlbumPhoto[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; out.length < max && lists.some((l) => i < l.length); i++) {
+    for (const list of lists) {
+      const photo = list[i];
+      if (!photo || seen.has(photo.src) || out.length >= max) continue;
+      seen.add(photo.src);
+      out.push(photo);
+    }
+  }
+  return out;
+}
+
 export async function getAlbumPhotos(album: AlbumData): Promise<AlbumPhoto[]> {
   if (album.photos.length > 0) return album.photos;
   const full = await getAlbumBySlug(album.slug);

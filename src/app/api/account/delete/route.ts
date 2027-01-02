@@ -1,4 +1,4 @@
-// "Delete my account": the login, the saved galleries and the comments go.
+// "Delete my account": the sign-in, the saved galleries and the comments go.
 // Bookings stay with the photographer, without the account, and so does a
 // review left under a gallery: that belongs to the gallery's code.
 
@@ -18,8 +18,7 @@ export async function POST() {
   const visitor = await visitorOr();
   if (typeof visitor === "string") return answer({ error: visitor }, visitor === "signed_out" ? 401 : 503);
 
-  const done = await deleteVisitor(visitor.id);
-  if (done !== "ok") return answer({ error: done }, done === "studio" ? 409 : 503);
+  if (!(await deleteVisitor(visitor.id))) return answer({ error: "failed" }, 503);
 
   const jar = await cookies();
   for (const { name } of jar.getAll()) if (name.startsWith("sc-visitor")) jar.delete(name);

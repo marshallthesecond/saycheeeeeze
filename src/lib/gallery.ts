@@ -190,6 +190,15 @@ export function photoDeepLink(index: number): string {
   return u.toString();
 }
 
+/**
+ * One photo's own link in a public album, /en/albums/sara/3f9a1c2e: Telegram
+ * shows that photo with it, and it opens the album on it. See
+ * albums/[slug]/[photo].
+ */
+export function photoPageLink(albumHref: string, photoId: string): string {
+  return `${albumHref.replace(/[?#].*$/, "").replace(/\/$/, "")}/${photoId.slice(0, 8)}`;
+}
+
 /** Returns the 0-based photo index from ?p=, or null. */
 export function readDeepLinkIndex(total: number): number | null {
   const raw = new URLSearchParams(window.location.search).get("p");
@@ -513,54 +522,7 @@ export async function downloadPhotosAsZip(
   saveBlob(await zipped.blob(), zipName);
 }
 
-// Sharing
-
-export type ShareResult = "shared" | "copied" | "cancelled" | "unavailable";
-
-/**
- * Shares the actual image files, which is what opens Instagram stories,
- * Telegram and WhatsApp with the photo already attached. Multi-file share
- * works on iOS 15+ and recent Android.
- */
-export async function sharePhotoFiles(
-  sources: string[],
-  title: string,
-): Promise<ShareResult> {
-  let files: File[];
-  try {
-    files = await Promise.all(sources.map(fetchPhotoFile));
-  } catch {
-    return "unavailable";
-  }
-
-  if (!navigator.canShare?.({ files })) return "unavailable";
-
-  try {
-    await navigator.share({ files, title });
-    return "shared";
-  } catch (err) {
-    if ((err as Error)?.name === "AbortError") return "cancelled";
-    return "unavailable";
-  }
-}
-
-/** Share sheet if there is one, clipboard if there isn't. */
-export async function shareLink(url: string, title: string): Promise<ShareResult> {
-  if (navigator.share) {
-    try {
-      await navigator.share({ title, url });
-      return "shared";
-    } catch (err) {
-      if ((err as Error)?.name === "AbortError") return "cancelled";
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(url);
-    return "copied";
-  } catch {
-    return "unavailable";
-  }
-}
+// Sharing is the pop-up's: components/common/ShareSheet.tsx and lib/share.ts.
 
 // Requests to the photographer
 

@@ -187,6 +187,7 @@ export default function ClientGalleryView({
       downloadEnabled={downloadEnabled}
       onMark={handleMark}
       markBusy={markBusy}
+      needsCode={reviewable}
       // t() returns the key itself when it is missing, which would print
       // "gallery.markHint" under the filter.
       markHint={markHint === "gallery.markHint" ? null : markHint}

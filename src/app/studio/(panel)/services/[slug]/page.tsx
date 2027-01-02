@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ServiceEditor from "@/src/components/studio/services/ServiceEditor";
 import { editableContent, textOf, type Text } from "@/src/lib/service-content";
+import { getAllAlbums } from "@/src/lib/albums";
 import { HERO_STACK_COUNT, RAIL_COUNT } from "@/src/lib/placements";
 import { allPackages, pickLocale } from "@/src/lib/services";
 import { PROFILE } from "@/src/lib/profile";
@@ -57,7 +58,8 @@ export default async function StudioServicePage({ params }: { params: Promise<{ 
   if (!row) notFound();
 
   const content = editableContent(row.code, row.published, row.draft);
-  const [cover, rail, cardPhotos] = await Promise.all([
+  const [albums, cover, rail, cardPhotos] = await Promise.all([
+    getAllAlbums(),
     coverPhoto(session, content.cover.path).catch(() => undefined),
     servicePhotos(session, slug),
     Promise.all(content.card.photos.map((p) => coverPhoto(session, p).catch(() => undefined))),
@@ -83,6 +85,7 @@ export default async function StudioServicePage({ params }: { params: Promise<{ 
       onHome={(PROFILE.sessions as readonly string[]).includes(slug)}
       homeName={await homeName(slug, studioLocale)}
       cardPhotos={cardPhotos.filter((p) => p !== undefined)}
+      albums={albums.map((a) => ({ slug: a.slug, title: a.title, photos: a.photoCount, ladder: a.coverLadder, thumbhash: a.coverThumbhash }))}
       rail={rail}
       railShows={row.code.hero?.graphic === "stack" ? RAIL_COUNT + HERO_STACK_COUNT : RAIL_COUNT}
       liveIds={[...liveIds]}

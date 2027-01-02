@@ -19,14 +19,15 @@ export interface PrivacyText {
 export const PRIVACY: Record<Locale, PrivacyText> = {
   en: {
     title: "Privacy",
-    updated: "29 December 2026",
+    updated: "2 January 2027",
     intro:
-      "saycheeeeeze is the site of a photographer in Tashkent. This page says what the site keeps about you and why. There are no ads here, no tracking, and nothing about you is sold.",
+      "saycheeeeeze is the site of a photographer in Tashkent. This page says what the site keeps about you and why. There are no ads here, nobody follows you from site to site, and nothing about you is sold.",
     sections: [
       {
         title: "When you only look around",
         body: [
-          "Nothing about you is kept. Your browser remembers small things for you, such as the language you chose and how you like the photos laid out.",
+          "I count visits, to know which pages are useful: the page, the site or app you came from, phone or computer, the language and roughly which city. None of it says who you are. To count you once and not ten times, your network address and browser are turned into a code that can't be read back and that changes every day.",
+          "Your browser remembers small things for you, such as the language you chose and how you like the photos laid out.",
         ],
       },
       {
@@ -79,14 +80,15 @@ export const PRIVACY: Record<Locale, PrivacyText> = {
   },
   ru: {
     title: "Конфиденциальность",
-    updated: "29 декабря 2026",
+    updated: "2 января 2027",
     intro:
-      "saycheeeeeze — сайт фотографа из Ташкента. Здесь написано, что сайт хранит о вас и зачем. Тут нет рекламы и слежки, и ваши данные никому не продаются.",
+      "saycheeeeeze — сайт фотографа из Ташкента. Здесь написано, что сайт хранит о вас и зачем. Тут нет рекламы, за вами никто не следит на других сайтах, и ваши данные никому не продаются.",
     sections: [
       {
         title: "Когда вы просто смотрите",
         body: [
-          "О вас ничего не сохраняется. Ваш браузер сам помнит мелочи: выбранный язык и то, как вам удобнее смотреть фото.",
+          "Я считаю посещения, чтобы знать, какие страницы полезны: страницу, сайт или приложение, откуда вы пришли, телефон это или компьютер, язык и примерно город. Кто вы, из этого не узнать. Чтобы посчитать вас один раз, а не десять, сетевой адрес и браузер превращаются в код, который нельзя прочитать обратно и который меняется каждый день.",
+          "Ваш браузер сам помнит мелочи: выбранный язык и то, как вам удобнее смотреть фото.",
         ],
       },
       {
@@ -139,14 +141,15 @@ export const PRIVACY: Record<Locale, PrivacyText> = {
   },
   uz: {
     title: "Maxfiylik",
-    updated: "2026-yil 29-dekabr",
+    updated: "2027-yil 2-yanvar",
     intro:
-      "saycheeeeeze — Toshkentdagi fotografning sayti. Bu sahifada sayt siz haqingizda nimani va nima uchun saqlashi yozilgan. Bu yerda reklama ham, kuzatuv ham yo'q, ma'lumotlaringiz hech kimga sotilmaydi.",
+      "saycheeeeeze — Toshkentdagi fotografning sayti. Bu sahifada sayt siz haqingizda nimani va nima uchun saqlashi yozilgan. Bu yerda reklama yo'q, sizni boshqa saytlarda hech kim kuzatmaydi, ma'lumotlaringiz hech kimga sotilmaydi.",
     sections: [
       {
         title: "Shunchaki ko'rayotganingizda",
         body: [
-          "Siz haqingizda hech narsa saqlanmaydi. Brauzeringiz mayda narsalarni o'zi eslab qoladi: tanlagan tilingiz va suratlarni qanday ko'rish qulayligi.",
+          "Qaysi sahifalar foydali ekanini bilish uchun tashriflarni sanayman: sahifa, siz kelgan sayt yoki ilova, telefon yoki kompyuter, til va taxminan qaysi shahar. Bulardan kimligingizni bilib bo'lmaydi. Sizni o'n marta emas, bir marta sanash uchun tarmoq manzilingiz va brauzeringiz qayta o'qib bo'lmaydigan va har kuni o'zgaradigan kodga aylantiriladi.",
+          "Brauzeringiz mayda narsalarni o'zi eslab qoladi: tanlagan tilingiz va suratlarni qanday ko'rish qulayligi.",
         ],
       },
       {

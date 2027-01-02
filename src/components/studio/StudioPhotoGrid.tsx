@@ -823,6 +823,7 @@ export default function StudioPhotoGrid({
                     isClient={isClient}
                     detailsReady={detailsReady}
                     link={linkOf(photo)}
+                    galleryTitle={galleryTitle}
                     details={detailsText(rows)}
                     albums={albums}
                     categories={categories}

@@ -29,7 +29,10 @@ import PhotoFrame from "@/src/components/common/PhotoFrame";
 import GallerySidebar, { type SidebarLayout } from "./GallerySidebar";
 import { AlbumCommentsSection, PhotoCommentsPanel } from "@/src/components/comments/Comments";
 import { useAlbumComments } from "@/src/components/comments/useAlbumComments";
-import type { AlbumData } from "@/src/lib/albums";
+import { useShareSheet } from "@/src/components/common/ShareSheet";
+import { countVisit } from "@/src/components/common/VisitCounter";
+import { numbered } from "@/src/lib/share";
+import type { AlbumData, AlbumPhoto } from "@/src/lib/albums";
 import { groupBySet, setIndexFromParam, setParam, type GallerySet } from "@/src/lib/gallery-sets";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
 import {
@@ -38,10 +41,10 @@ import {
   downloadPhotosIndividually,
   prefetchPhotoFile,
   readDeepLinkIndex,
-  shareLink,
-  sharePhotoFiles,
+  photoPageLink,
   sharePhotoUrl,
   slugify,
+  photoDeepLink,
   syncDeepLink,
   type BatchProgress,
   type ZipProgress,
@@ -223,6 +226,7 @@ export default function AlbumView({
   markHint = null,
   afterPhotos = null,
   comments = false,
+  needsCode = false,
 }: {
   album: AlbumData;
   /**
@@ -268,6 +272,8 @@ export default function AlbumView({
    * one photo or the whole album.
    */
   comments?: boolean;
+  /** A private client gallery: its link alone opens nothing, and the share pop-up says so. */
+  needsCode?: boolean;
 }) {
   // Links have to carry the active locale, or the middleware bounces the
   // visitor through a redirect and can land them in the wrong language.
@@ -518,8 +524,8 @@ export default function AlbumView({
         next.delete(src);
       } else {
         next.add(src);
-        // Warm the bytes now so Share can hand navigator.share a File with no
-        // await — iOS refuses the share sheet once the tap has gone stale.
+        // Warm the bytes now so "Send 5 photos" can hand them to the phone with
+        // no await — iOS refuses the share sheet once the tap has gone stale.
         // The delivery file, not the original: warming 37 MB would be worse
         // than not warming at all.
         const photo = album.photos.find((p) => p.src === src);
@@ -547,31 +553,60 @@ export default function AlbumView({
   }, [visiblePhotos]);
 
   // Share
-  const shareGallery = useCallback(async () => {
-    const url = window.location.href.split("?")[0];
-    const result = await shareLink(url, album.title);
-    if (result === "copied") say(tx("gallery.linkCopied", "Gallery link copied"));
-    if (result === "unavailable")
-      say(tx("gallery.shareUnavailable", "Sharing isn't available in this browser"));
-  }, [album.title, say, tx]);
+  // The pop-up (ShareSheet), for the gallery, one photo or the chosen ones.
+  const { open: openShare, sheet: shareSheet } = useShareSheet();
+  const placeAndYear = [album.location, /^\d{4}$/.test(album.year) ? album.year : ""].filter(Boolean).join(", ");
+  const shareMeta = [placeAndYear, `${album.photos.length} ${tx("gallery.photos", "photos")}`].filter(Boolean).join(", ");
+  // A private gallery's link opens its door, not its photos.
+  const shareNote = needsCode ? t("share.needsCode") : undefined;
 
-  const shareSelected = useCallback(async () => {
+  const shareGallery = useCallback(() => {
+    // The cover first, as the link's picture has it (lib/og-card.ts).
+    const cover = album.photos.find((p) => p.src === album.cover);
+    const upright = (p: AlbumPhoto) => !p.width || !p.height || p.height >= p.width;
+    const rest = album.photos.filter((p) => p !== cover);
+    openShare({
+      kind: "album",
+      url: window.location.href.split(/[?#]/)[0],
+      title: album.title,
+      meta: shareMeta,
+      place: placeAndYear || undefined,
+      note: shareNote,
+      photos: [...(cover ? [cover] : []), ...rest.filter(upright), ...rest.filter((p) => !upright(p))].slice(0, 3),
+      pool: numbered(album.photos),
+    });
+  }, [album.photos, album.cover, album.title, shareMeta, placeAndYear, shareNote, openShare]);
+
+  const shareSelected = useCallback(() => {
     if (selectedPhotos.length === 0) return;
-    const result = await sharePhotoFiles(
-      selectedPhotos.map((p) => sharePhotoUrl(p)),
-      album.title,
-    );
-    if (result === "shared" || result === "cancelled") return;
+    openShare({
+      kind: "photos",
+      url: window.location.href.split(/[?#]/)[0],
+      title: album.title,
+      meta: shareMeta,
+      place: placeAndYear || undefined,
+      note: shareNote,
+      photos: numbered(album.photos).filter((p) => selectedPhotos.some((s) => s.src === p.src)),
+    });
+  }, [selectedPhotos, album.photos, album.title, shareMeta, placeAndYear, shareNote, openShare]);
 
-    // No file sharing here — hand over the gallery link instead, which at
-    // least gets the recipient to the right place.
-    const fallback = await shareLink(window.location.href.split("?")[0], album.title);
-    say(
-      fallback === "copied"
-        ? tx("gallery.filesUnsupported", "Photos can't be shared here — gallery link copied instead")
-        : tx("gallery.shareUnavailable", "Sharing isn't available in this browser"),
-    );
-  }, [selectedPhotos, album.title, say, tx]);
+  /**
+   * A photo in the viewer. In an album it has a link of its own, with its own
+   * picture in Telegram; in a client gallery, the gallery opened on it.
+   */
+  const photoShare = useMemo(
+    () => ({
+      title: album.title,
+      meta: placeAndYear || undefined,
+      note: shareNote,
+      linkOf: (index: number) => {
+        const photo = filteredPhotos[index];
+        if (comments && photo?.id) return photoPageLink(window.location.href, photo.id);
+        return photoDeepLink(index);
+      },
+    }),
+    [album.title, placeAndYear, shareNote, filteredPhotos, comments],
+  );
 
   // Download
   useEffect(() => setPref(readDownloadPreference()), []);
@@ -584,6 +619,7 @@ export default function AlbumView({
   const runDownload = useCallback(
     async (photos: DownloadablePhoto[], choice: DownloadChoice) => {
       if (photos.length === 0) return;
+      countVisit("download");
 
       if (choice.remember) {
         const next = { tier: choice.tier, asZip: choice.asZip };
@@ -1087,6 +1123,7 @@ export default function AlbumView({
             downloadLabel={
               pref ? tx(`download.tier.${pref.tier}`, TIER_FALLBACK[pref.tier]) : undefined
             }
+            share={photoShare}
             onMark={onMark ? handleMark : undefined}
             markBusy={
               onMark ? (markBusy?.has(filteredPhotos[lightboxIndex].id ?? "") ?? false) : false
@@ -1127,6 +1164,8 @@ export default function AlbumView({
           )}
         </>
       )}
+
+      {shareSheet}
 
       <DownloadSheet
         open={pendingDownload !== null}

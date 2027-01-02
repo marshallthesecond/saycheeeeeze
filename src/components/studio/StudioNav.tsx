@@ -4,7 +4,8 @@
 // section is read from the address; everything around it renders on the
 // server.
 //
-// Galleries, Services, About me, Reviews (2026-12-28) and Uploads today.
+// Galleries, Services, About me, Reviews (2026-12-28), Visitors (2027-01-02)
+// and Uploads today.
 // Bookings and Settings are added to ITEMS as each is built, and nothing else
 // here changes.
 //
@@ -13,9 +14,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CloudUpload, Images, MessagesSquare, Tags, UserRound, type LucideIcon } from "lucide-react";
+import { ChartNoAxesColumn, CloudUpload, Images, MessagesSquare, Tags, UserRound, type LucideIcon } from "lucide-react";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
-import { STUDIO_ABOUT, STUDIO_HOME, STUDIO_REVIEWS, STUDIO_SERVICES, STUDIO_UPLOADS } from "@/src/lib/studio/config";
+import { STUDIO_ABOUT, STUDIO_HOME, STUDIO_REVIEWS, STUDIO_SERVICES, STUDIO_UPLOADS, STUDIO_VISITORS } from "@/src/lib/studio/config";
 
 interface Item {
   href: string;
@@ -50,6 +51,12 @@ const ITEMS: Item[] = [
     label: "nav.reviews",
     Icon: MessagesSquare,
     matches: (p) => p === STUDIO_REVIEWS,
+  },
+  {
+    href: STUDIO_VISITORS,
+    label: "nav.visitors",
+    Icon: ChartNoAxesColumn,
+    matches: (p) => p === STUDIO_VISITORS,
   },
   {
     href: STUDIO_UPLOADS,

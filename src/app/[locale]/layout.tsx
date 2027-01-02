@@ -11,6 +11,7 @@ import { getDictionary } from "@/src/lib/i18n/dictionaries";
 import { LanguageProvider } from "@/src/lib/i18n/LanguageProvider";
 import { AccountProvider } from "@/src/components/account/AccountProvider";
 import BottomNav from "@/src/components/common/BottomNav";
+import VisitCounter from "@/src/components/common/VisitCounter";
 import { NavLoadingProvider } from "@/src/lib/nav-loading";
 
 export function generateStaticParams() {
@@ -53,6 +54,7 @@ export default async function LocaleLayout({
         <AccountProvider>
           {children}
           <BottomNav />
+          <VisitCounter />
         </AccountProvider>
       </NavLoadingProvider>
     </LanguageProvider>

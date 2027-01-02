@@ -59,6 +59,12 @@ const STICKY =
 const SECTION_TITLE = "text-xl font-bold tracking-tight";
 
 /**
+ * The Portraits session with its tiers and a Book button ("Portraits that look
+ * like you…"). Off for now (Marshall, 2027-01-02): true brings it back as it was.
+ */
+const SHOW_PITCH = false;
+
+/**
  * The middle column is the viewport minus two 300px columns, three 16px gaps
  * and the page padding — so the feature tile is half of that, not half the
  * screen. Below 1280px it is the full width again.
@@ -196,7 +202,7 @@ export default function AboutContent({
             <AlbumShelf albums={shelf} onOpen={(photos, index) => setLightbox({ photos, index })} />
           )}
 
-          {pitch && <PortraitsPitch pitch={pitch} />}
+          {SHOW_PITCH && pitch && <PortraitsPitch pitch={pitch} />}
 
           {hasStory && (
             <section aria-labelledby="story-h" className={`${CARD} sm:p-6`}>

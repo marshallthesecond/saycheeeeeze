@@ -410,6 +410,12 @@ export interface ServiceData {
   galleryPaths?: string[];
   galleryCategory?: string;
   /**
+   * The albums whose photos fill the page's Samples tab, by address, in order
+   * (2027-01-02). Chosen in the Studio (Services, a service, Samples tab); this
+   * is what shows until then. None: the page has no tabs.
+   */
+  sampleAlbums?: string[];
+  /**
    * What that rail is CALLED, per service. Default `'bestPicks'` — "My best
    * picks" / "Лучшие работы" / "Eng yaxshi ishlarim".
    *
@@ -595,6 +601,7 @@ export const servicesData: ServiceData[] = [
     //   node --env-file=.env.local scripts/list-photos.mjs   lists them all.
     galleryPaths: [],
     galleryCategory: 'Random',
+    sampleAlbums: ['Random'],
     includes: [
       {
         en: 'Full pre-shoot mood board & concept call',
@@ -736,6 +743,7 @@ export const servicesData: ServiceData[] = [
       'Portraits/3M0A4694.png'
     ],
     galleryCategory: 'Portraits',
+    sampleAlbums: ['lost-princess', 'Mekhrangiz-2026', 'Diyora-CCA', 'Gulasal-at-WIUT', 'Diora', 'Sara', 'Radmir'],
     includes: [
       {
         en: 'Choice of studio session or on-location / photowalk format',
@@ -903,6 +911,7 @@ export const servicesData: ServiceData[] = [
       'Portraits/DiyoraGrad.png',
     ],
     galleryCategory: 'WIUT',
+    sampleAlbums: ['aziza-graduation', 'asalya-graduation'],
     // "References", not "My best picks" — a graduating student arrives knowing
     // they want graduation photographs and not what they should look like, so
     // the rail is a menu to choose from rather than a portfolio to admire.
@@ -1299,6 +1308,7 @@ export const servicesData: ServiceData[] = [
     //   node --env-file=.env.local scripts/list-photos.mjs   lists them all.
     galleryPaths: [],
     galleryCategory: 'WIUT-Fashion-Show',
+    sampleAlbums: ['WIUT-Fashion-Show'],
     includes: [
       {
         en: 'Pre-shoot concept meeting',

@@ -6,7 +6,8 @@
 
 import type { Metadata } from "next";
 import { isLocale, type Locale } from "@/src/lib/i18n/config";
-import { pageMetadata } from "@/src/lib/seo";
+import { ogImages } from "@/src/lib/og-card";
+import { PAGE_COPY, pageMetadata } from "@/src/lib/seo";
 import { DEFAULT_AVAILABILITY, toISODate, todayInTashkent } from "@/src/lib/availability";
 import {
   expireStalePending, listBlackoutDates, listTakenDays, listTakenSlots,
@@ -23,7 +24,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  return pageMetadata("book", locale as Locale, "/book");
+  return pageMetadata("book", locale as Locale, "/book", await ogImages("book", PAGE_COPY.book.title[locale as Locale]));
 }
 
 // A calendar cached for an hour will offer a day taken 59 minutes ago. The

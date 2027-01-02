@@ -1038,6 +1038,54 @@ export type Database = {
           },
         ]
       }
+      site_visits: {
+        Row: {
+          account_id: string
+          at: string
+          city: string | null
+          country: string | null
+          day: string
+          detail: string | null
+          device: string
+          id: string
+          kind: string
+          locale: string
+          path: string
+          source: string | null
+          visitor: string
+        }
+        Insert: {
+          account_id: string
+          at?: string
+          city?: string | null
+          country?: string | null
+          day: string
+          detail?: string | null
+          device: string
+          id?: string
+          kind: string
+          locale: string
+          path: string
+          source?: string | null
+          visitor: string
+        }
+        Update: {
+          account_id?: string
+          at?: string
+          city?: string | null
+          country?: string | null
+          day?: string
+          detail?: string | null
+          device?: string
+          id?: string
+          kind?: string
+          locale?: string
+          path?: string
+          source?: string | null
+          visitor?: string
+        }
+        Relationships: []
+      }
       reserved_usernames: {
         Row: {
           username: string
@@ -1297,6 +1345,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      count_visit: {
+        Args: {
+          p_city: string | null
+          p_country: string | null
+          p_detail: string | null
+          p_device: string
+          p_kind: string
+          p_locale: string
+          p_path: string
+          p_source: string | null
+          p_visitor: string
+        }
+        Returns: boolean
+      }
       album_comments: {
         Args: { p_slug: string }
         Returns: {
@@ -1462,6 +1524,10 @@ export type Database = {
           shown: boolean
           updated_at: string
         }[]
+      }
+      studio_visits: {
+        Args: { p_account: string; p_days: number }
+        Returns: Json
       }
       studio_set_comment: {
         Args: { p_account: string; p_id: string; p_patch: Json }

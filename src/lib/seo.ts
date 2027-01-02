@@ -24,11 +24,10 @@
 // everything here follows it.
 
 import { locales, localeHreflang, defaultLocale, type Locale } from "./i18n/config";
+import { SITE_URL } from "./site-url";
 
-/** No trailing slash — every URL here is built by concatenation. */
-export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://saycheeeeeze.studio"
-).replace(/\/+$/, "");
+// The address itself is in site-url.ts (www, one for everything).
+export { SITE_URL };
 
 /**
  * Canonical and hreflang for ONE path, in every language.
@@ -171,11 +170,21 @@ export const PAGE_COPY: Record<"home" | "portfolio" | "book" | "about", PageCopy
   },
 };
 
-/** Builds a page's Metadata title/description/OG/alternates in one call. */
+/** A link's picture, as ogImages() in og-card.ts makes them. */
+type OgImages = { url: string; width: number; height: number; type: string; alt: string }[];
+
+/**
+ * Builds a page's Metadata title/description/OG/alternates in one call.
+ *
+ * `images`: the picture a shared link shows. A page that sets openGraph
+ * replaces the root layout's whole, pictures included, which is why Home,
+ * About and Book had none until 2027-01-02.
+ */
 export function pageMetadata(
   key: keyof typeof PAGE_COPY,
   locale: Locale,
   path = "",
+  images?: OgImages,
 ) {
   const { title, description } = PAGE_COPY[key];
   return {
@@ -186,9 +195,31 @@ export function pageMetadata(
       title: `${title[locale]} · saycheeeeeze`,
       description: description[locale],
       url: `${SITE_URL}/${locale}${path}`,
-      locale: locale === "ru" ? "ru_UZ" : locale === "uz" ? "uz_UZ" : "en_US",
+      siteName: "saycheeeeeze",
+      type: "website" as const,
+      locale: ogLocale(locale),
+      ...(images ? { images } : {}),
+    },
+    twitter: {
+      card: "summary_large_image" as const,
+      title: `${title[locale]} · saycheeeeeze`,
+      description: description[locale],
+      ...(images ? { images: images.map((i) => i.url) } : {}),
     },
   };
+}
+
+export function ogLocale(locale: Locale): string {
+  return locale === "ru" ? "ru_UZ" : locale === "uz" ? "uz_UZ" : "en_US";
+}
+
+/** An album nobody described, in one line: "11 photos by Shamshod. Tashkent, 2026". */
+export function albumDescription(locale: Locale, n: number, place: string, year: string): string {
+  const count =
+    locale === "ru" ? `${n} фото, фотограф Шамшод` : locale === "uz" ? `${n} ta surat, fotograf Shamshod` : `${n} photos by Shamshod`;
+  // "since 2022" is an album's label, not a year.
+  const where = [place.trim() || cityName(locale), /^\d{4}$/.test(year.trim()) ? year.trim() : ""].filter(Boolean).join(", ");
+  return `${count}. ${where}`;
 }
 
 /**

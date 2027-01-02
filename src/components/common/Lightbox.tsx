@@ -13,13 +13,7 @@ import {
   X, ChevronLeft, ChevronRight, Download, Share2, Check, Link2, ChevronDown, MessageCircle,
 } from "lucide-react";
 import {
-  downloadName,
   downloadPhoto,
-  photoDeepLink,
-  prefetchPhotoFile,
-  sharePhotoFiles,
-  sharePhotoUrl,
-  shareLink,
 } from "@/src/lib/gallery";
 import {
   FULL_SIZES,
@@ -29,7 +23,10 @@ import {
   srcSet,
   type LadderSources,
 } from "@/src/lib/ladder";
+import { useT } from "@/src/lib/i18n/LanguageProvider";
 import MarkButtons from "./MarkButtons";
+import { useShareSheet } from "./ShareSheet";
+import { countVisit } from "./VisitCounter";
 import type { PhotoMark } from "@/src/lib/photo-marks";
 
 export interface LightboxPhoto {
@@ -94,6 +91,13 @@ interface LightboxProps {
     label: string;
     /** The panel, rendered while open. */
     panel: React.ReactNode;
+  };
+  /** What the share pop-up says about a photo here, and the photo's link. */
+  share?: {
+    title: string;
+    meta?: string;
+    note?: string;
+    linkOf: (index: number) => string;
   };
 }
 
@@ -175,11 +179,14 @@ export default function Lightbox({
   markBusy = false,
   tx,
   comments,
+  share,
 }: LightboxProps) {
+  const { t } = useT();
   const photo = photos[index];
 
   const [toast, setToast] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"share" | "download" | null>(null);
+  const [busy, setBusy] = useState<"download" | null>(null);
+  const { open: openShare, sheet: shareSheet } = useShareSheet();
 
   const rootRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
@@ -297,14 +304,6 @@ export default function Lightbox({
       if (closeTimer.current) clearTimeout(closeTimer.current);
     };
   }, []);
-
-  // The neighbours are on the strip already, so the browser is loading them.
-  // What still needs warming is the full file of the CURRENT photo, so that
-  // Share can hand navigator.share a File without an await in between — on iOS
-  // the await is what kills the share sheet.
-  useEffect(() => {
-    if (photos[index]) prefetchPhotoFile(sharePhotoUrl(photos[index]));
-  }, [index, photos]);
 
   // Gestures: sideways to move between photographs, up to close.
   //
@@ -452,33 +451,37 @@ export default function Lightbox({
   }, [photo, busy, onDownload]);
 
   // Share
-  // Prefers sharing the image itself, which is what lets someone drop it
-  // straight into an Instagram story. Falls back to a link that reopens the
-  // gallery on this exact photo.
-  const handleShare = useCallback(async () => {
-    if (!photo || busy) return;
-    setBusy("share");
-
-    const asFile = await sharePhotoFiles([sharePhotoUrl(photo)], photo.alt ?? downloadName(photo));
-    if (asFile === "shared" || asFile === "cancelled") {
-      setBusy(null);
-      return;
-    }
-
-    const result = await shareLink(photoDeepLink(index), photo.alt ?? "Photo");
-    if (result === "copied") say("Link copied");
-    if (result === "unavailable") say("Sharing isn't available in this browser");
-    setBusy(null);
-  }, [photo, index, busy, say]);
+  // The pop-up (ShareSheet). Where the photo's link goes is the page's to say
+  // (`share`); a page that says nothing (About, a service's samples) sends the
+  // link to itself, with this photo on the card.
+  const linkTo = useCallback(() => {
+    if (share) return share.linkOf(index);
+    const here = new URL(window.location.href);
+    here.searchParams.delete("p");
+    return here.toString();
+  }, [share, index]);
+  const handleShare = useCallback(() => {
+    if (!photo) return;
+    openShare({
+      kind: "photo",
+      url: linkTo(),
+      title: share?.title ?? "saycheeeeeze",
+      meta: share?.meta,
+      place: share?.meta,
+      note: share?.note,
+      photos: [{ ...photo, n: index + 1 }],
+    });
+  }, [photo, index, share, linkTo, openShare]);
 
   const handleCopyLink = useCallback(async () => {
     try {
-      await navigator.clipboard.writeText(photoDeepLink(index));
-      say("Link copied");
+      await navigator.clipboard.writeText(linkTo());
+      countVisit("share", "link");
+      say(t("share.copiedLong"));
     } catch {
-      say("Couldn't copy the link");
+      say(t("share.copyFailed"));
     }
-  }, [index, say]);
+  }, [linkTo, say, t]);
 
   if (!photo) return null;
 
@@ -590,9 +593,8 @@ export default function Lightbox({
           </button>
           <button
             onClick={handleShare}
-            disabled={busy === "share"}
             className={chipClass}
-            title={busy === "share" ? "Preparing…" : "Share"}
+            title="Share"
             aria-label="Share"
           >
             <Share2 className="h-4 w-4" />
@@ -769,6 +771,7 @@ export default function Lightbox({
       </div>
 
       {comments?.open && comments.panel}
+      {shareSheet}
     </div>
   );
 }

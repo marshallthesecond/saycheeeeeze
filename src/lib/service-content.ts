@@ -74,6 +74,12 @@ export interface ServiceContent {
    * parseContent() reads that as the cover alone.
    */
   card: HomeCard;
+  /**
+   * The albums behind the page's Samples tab, by address, in order
+   * (2027-01-02). Content from before then has none written: parseContent()
+   * gives it the code's.
+   */
+  samples: string[];
   groups: ContentGroup[];
 }
 
@@ -100,6 +106,7 @@ export const LIMITS = {
   groupTitle: 40,
   groupBlurb: 240,
   path: 400,
+  samples: 40,
   includes: 12,
   prepare: 12,
   faqs: 20,
@@ -213,6 +220,7 @@ export function contentFromCode(service: ServiceData): ServiceContent {
       y: service.coverFocus?.y ?? 50,
     },
     card: service.homeCard ?? { ...DEFAULT_CARD },
+    samples: [...(service.sampleAlbums ?? [])],
     groups,
   };
 }
@@ -268,6 +276,7 @@ export function applyContent(service: ServiceData, content: ServiceContent): Ser
     coverPath: cover,
     coverFocus: { x: content.cover.x, y: content.cover.y },
     homeCard: content.card,
+    sampleAlbums: content.samples,
     ...(service.hero?.groundPath ? { hero: { ...service.hero, groundPath: cover } } : {}),
   };
 
@@ -381,6 +390,13 @@ function readCard(v: unknown): HomeCard | null {
   return { style: v.style, photos: [...v.photos], color: v.color };
 }
 
+/** Albums by their address in the site: no two the same. */
+function readSlugs(v: unknown): string[] | null {
+  if (!Array.isArray(v) || v.length > LIMITS.samples) return null;
+  if (!v.every((s): s is string => typeof s === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/.test(s))) return null;
+  return new Set(v).size === v.length ? [...v] : null;
+}
+
 function readInt(v: unknown, max: number): number | null {
   return typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max ? v : null;
 }
@@ -458,6 +474,8 @@ export function parseContent(raw: unknown, service: ServiceData): ServiceContent
   if (x === null || y === null) return null;
   const card = readCard(raw.card);
   if (!card) return null;
+  const samples = raw.samples === undefined ? [...(service.sampleAlbums ?? [])] : readSlugs(raw.samples);
+  if (!samples) return null;
 
   const codeIds = new Set(allPackages(service).flatMap((p) => (p.id ? [p.id] : [])));
   const keys = service.packageGroups?.length ? new Set(offeredGroups(service).map((g) => g.key)) : new Set([DEFAULT_GROUP]);
@@ -492,6 +510,7 @@ export function parseContent(raw: unknown, service: ServiceData): ServiceContent
     faqs,
     cover: { path: c.path, x, y },
     card,
+    samples,
     groups,
   };
 }

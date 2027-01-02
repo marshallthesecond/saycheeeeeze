@@ -34,6 +34,7 @@ import CardEditor from "./CardEditor";
 import CoverEditor from "./CoverEditor";
 import PackagesEditor from "./PackagesEditor";
 import RailEditor from "./RailEditor";
+import SamplesEditor, { type SampleAlbum } from "./SamplesEditor";
 import ServiceSwitch from "./ServiceSwitch";
 import { AddButton, LangField, RowButtons, TextList, fieldId, move, setAt } from "./parts";
 
@@ -55,6 +56,8 @@ export interface ServiceEditorProps {
   homeName?: string;
   /** The Home card's other photos, as saved. */
   cardPhotos: ServicePhoto[];
+  /** The published albums, for the Samples tab. */
+  albums: SampleAlbum[];
   /** The page's photos, or "missing" before the placements migration. */
   rail: ServicePhoto[] | "missing";
   /** How many of them the page shows. */
@@ -521,6 +524,10 @@ export default function ServiceEditor(props: ServiceEditorProps) {
               }
             />
           </div>
+        </Section>
+
+        <Section title={t("services.samples.title")} blurb={t("services.samples.blurb")}>
+          <SamplesEditor chosen={content.samples} albums={props.albums} onChange={(samples) => edit("samples", samples)} />
         </Section>
 
         <Section title={t("services.rail.title")} blurb={t("services.rail.hint")}>

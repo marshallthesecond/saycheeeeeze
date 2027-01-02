@@ -52,6 +52,8 @@
 
     --font-mono: var(--font-mono);
 
+    --font-accent: var(--font-accent);
+
     --color-accent-warm: var(--sc-accent);
 
     --color-primary-hover: var(--primary-hover);
@@ -344,6 +346,98 @@
 }
 .sc-rise {
   animation: scRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/*
+  The share pop-up (ShareSheet.tsx): the sheet comes up, the postcard drops
+  onto it and settles at a slight angle, and the postmark comes down hard when
+  the link is copied. The card's resting angle is its own style, not the
+  animation's end, so it is the same with motion reduced.
+*/
+@keyframes scShareIn {
+  from { opacity: 0; }
+}
+@keyframes scShareSheet {
+  from { transform: translateY(28px); opacity: 0; }
+}
+@keyframes scShareCard {
+  from { transform: translateY(-34px) rotate(7deg) scale(1.08); opacity: 0; }
+}
+@keyframes scShareMark {
+  0% { transform: rotate(-26deg) scale(2.1); opacity: 0; }
+  55% { transform: rotate(-11deg) scale(0.93); opacity: 1; }
+  100% { transform: rotate(-12deg) scale(1); opacity: 1; }
+}
+@keyframes scStoryIn {
+  from { transform: translateX(18px); opacity: 0; }
+}
+.sc-share-in {
+  animation: scShareIn 0.2s ease-out both;
+}
+.sc-share-sheet {
+  animation: scShareSheet 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sc-share-card {
+  transform: rotate(-2.5deg);
+  animation: scShareCard 0.55s cubic-bezier(0.3, 1.35, 0.5, 1) 0.08s backwards;
+}
+.sc-share-mark {
+  transform: rotate(-12deg);
+  animation: scShareMark 0.34s cubic-bezier(0.3, 0.9, 0.4, 1);
+}
+/* The stories (StoryPicker.tsx) take the card's place; each one fades in when
+   it has been drawn. */
+.sc-story-in {
+  animation: scStoryIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sc-story-made {
+  animation: scShareIn 0.3s ease-out both;
+}
+
+/*
+  The tabs on a service page (ServiceTabs.tsx), after the buttons Marshall sent
+  (2027-01-02): dark pills, and round the chosen one a ring of polished metal,
+  white where the light falls on the top and bottom edges, grey at the sides,
+  with a groove in it and a hairline outside. His two are one pill, so the
+  ring slides from one half to the other.
+
+  Each layer is a ring because its mask leaves out its content box.
+*/
+.sc-tab-ring {
+  position: absolute;
+  inset: 0 50% 0 0;
+  border-radius: 999px;
+  background: radial-gradient(120% 90% at 50% 50%, #272727 30%, #1f1f1f);
+  transition: transform 0.45s cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+.sc-tab-ring[data-on="samples"] {
+  transform: translateX(100%);
+}
+.sc-tab-ring::before,
+.sc-tab-ring::after,
+.sc-tab-ring > span {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* The metal. */
+.sc-tab-ring::before {
+  inset: 0;
+  padding: 3.5px;
+  background: linear-gradient(90deg, #707070, #828282 14%, #f4f4f4 36%, #fff 50%, #f4f4f4 64%, #828282 86%, #707070);
+}
+/* The groove. */
+.sc-tab-ring::after {
+  inset: 1px;
+  padding: 1px;
+  background: linear-gradient(90deg, #6a6a6a, #747474 20%, #7c7c7c 50%, #747474 80%, #6a6a6a);
+}
+/* The hairline. */
+.sc-tab-ring > span {
+  inset: -3px;
+  padding: 1px;
+  background: linear-gradient(90deg, #ffffff26, #ffffff3d 20%, #ffffff94 50%, #ffffff3d 80%, #ffffff26);
 }
 
 /* Scroll hint on the landing hero. */

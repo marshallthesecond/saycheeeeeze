@@ -29,6 +29,7 @@ import {
 import { useAccount } from "@/src/components/account/AccountProvider";
 import SignInButtons from "@/src/components/account/SignInButtons";
 import StickyHeader from "@/src/components/common/StickyHeader";
+import { countVisit } from "@/src/components/common/VisitCounter";
 import { useT } from "@/src/lib/i18n/LanguageProvider";
 import {
   type AvailabilityConfig, type TakenDay, earliestBookableDate,
@@ -429,6 +430,7 @@ function BookingInner({ packages, taken, blackouts, eventSlots, availability, ov
   }, [catalog]);
 
   const selectDate = useCallback((iso: string) => {
+    countVisit("day");
     setError(null);
     // A new day invalidates the hour: 18:00 fits on a Thursday and not on a
     // Sunday. One update so the two never render apart.
@@ -773,6 +775,7 @@ function BookingInner({ packages, taken, blackouts, eventSlots, availability, ov
         throw new Error(data?.error ?? "failed");
       }
 
+      countVisit("booked");
       setDone({ ref: data.reference, botLink: data.botLink ?? null, saved: data.savedToAccount === true });
     } catch {
       setError(t("book.error"));

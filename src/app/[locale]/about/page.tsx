@@ -13,7 +13,8 @@
 
 import type { Metadata, Viewport } from "next";
 import { isLocale, type Locale } from "@/src/lib/i18n/config";
-import { pageMetadata } from "@/src/lib/seo";
+import { ogImages } from "@/src/lib/og-card";
+import { PAGE_COPY, pageMetadata } from "@/src/lib/seo";
 import {
   getAlbumPhotos,
   getAllAlbums,
@@ -46,7 +47,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  return pageMetadata("about", locale as Locale, "/about");
+  return pageMetadata("about", locale as Locale, "/about", await ogImages("about", PAGE_COPY.about.title[locale as Locale]));
 }
 
 /** The phone's browser bar is black on this page too, like the page. */

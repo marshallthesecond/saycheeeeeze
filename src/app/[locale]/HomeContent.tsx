@@ -129,7 +129,7 @@ export default function HomeContent({
             <p className="text-[34px] font-extrabold uppercase leading-[0.95] tracking-[-0.02em] sm:text-5xl xl:text-[56px]">
               {t("home.plan.title")}
             </p>
-            <p className="max-w-xl text-pretty font-serif text-[16px] italic leading-snug text-muted-foreground sm:text-[17px]">
+            <p className="max-w-xl text-pretty font-accent text-[12.5px] font-light leading-relaxed text-muted-foreground sm:text-[13.5px]">
               {t("home.plan.subtitle")}
             </p>
           </header>

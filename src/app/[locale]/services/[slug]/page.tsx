@@ -30,8 +30,9 @@ import {
 } from '@/src/lib/service-format';
 import { getDictionary } from '@/src/lib/i18n/dictionaries';
 import { isLocale, defaultLocale, type Locale } from '@/src/lib/i18n/config';
-import { alternatesFor, cityName, titleInCity, SITE_URL } from '@/src/lib/seo';
-import { getPhotosByPaths, getPlacements, getPortfolioPhotos } from '@/src/lib/albums';
+import { ogImages } from '@/src/lib/og-card';
+import { alternatesFor, cityName, ogLocale, titleInCity, SITE_URL } from '@/src/lib/seo';
+import { getMixedAlbumPhotos, getPhotosByPaths, getPlacements, getPortfolioPhotos } from '@/src/lib/albums';
 import { HERO_STACK_COUNT, RAIL_COUNT, servicePlace } from '@/src/lib/placements';
 import type { AlbumPhoto, PortfolioPhoto } from '@/src/lib/albums';
 import { bunnyUrl } from '@/src/lib/bunny-url';
@@ -58,8 +59,12 @@ import {
   AudienceText,
   AudienceToggle,
 } from './ServiceAudience';
+import { OnTab, Samples, ServiceTabsProvider, TabSwitch } from './ServiceTabs';
 import StickyHeader from '@/src/components/common/StickyHeader';
 import { accentText } from './accent';
+
+/** Photos in the Samples tab, at most. An album's own page has the rest. */
+const SAMPLES_MAX = 60;
 
 /** The horizontal examples rail under the packages. */
 const RAIL_SIZES = '(max-width: 768px) 45vw, 224px';
@@ -123,13 +128,10 @@ export async function generateMetadata({
   // and the keyword is at the front where a cut cannot reach it.
   const titleWithCity = titleInCity(title, locale as Locale);
 
-  // Social scrapers don't read srcset, so this has to be one plain URL, and
-  // not the Optimizer's. The delivery JPEG over a WebP rung: a real JPEG that
-  // every scraper accepts, at a fraction of the original.
-  const cover = (await getPhotosByPaths([service.coverPath]))[service.coverPath];
-  const ogImage = cover && hasLadder(cover.ladder)
-    ? downloadSrc(cover.ladder)
-    : bunnyUrl(service.coverPath);
+  // The shared link's picture: the cover and the first picks, drawn by /og at
+  // the size and weight the apps want. (It was the cover's full JPEG, several
+  // megabytes, which WhatsApp does not show.)
+  const images = await ogImages(`service/${slug}`, titleWithCity);
 
   return {
     title: titleWithCity,
@@ -143,13 +145,16 @@ export async function generateMetadata({
       title: `${titleWithCity} · saycheeeeeze`,
       description: tagline,
       type: 'article',
-      images: [{ url: ogImage, alt: titleWithCity }],
+      url: `${SITE_URL}/${locale}/services/${slug}`,
+      siteName: 'saycheeeeeze',
+      locale: ogLocale(locale as Locale),
+      ...(images ? { images } : {}),
     },
     twitter: {
       card: 'summary_large_image',
       title: `${titleWithCity} · saycheeeeeze`,
       description: tagline,
-      images: [ogImage],
+      ...(images ? { images: images.map((i) => i.url) } : {}),
     },
   };
 }
@@ -283,7 +288,14 @@ export default async function ServicePage({
   // was the last place still asking the Optimizer to resize eight full-size
   // originals per page. Services without matching albums fall back to the
   // service cover so the rail is never empty.
-  const [albumPool, placements] = await Promise.all([getPortfolioPhotos(), getPlacements()]);
+  const [albumPool, placements, sampleRows] = await Promise.all([
+    getPortfolioPhotos(),
+    getPlacements(),
+    getMixedAlbumPhotos(service.sampleAlbums ?? [], SAMPLES_MAX),
+  ]);
+  // Only what the mosaic and the viewer read: every field here is sent to the browser.
+  const samples = sampleRows.map(({ src, alt, width, height, ladder, thumbhash, fileName }) => ({ src, alt, width, height, ladder, thumbhash, fileName }));
+  const hasSamples = samples.length > 0;
 
   // A storage path, so the hero goes through the same ladder as everything
   // else rather than being a 39 MB file in public/ resized on every cold
@@ -579,6 +591,7 @@ export default async function ServicePage({
     // server-rendered children as a prop. Only <AudienceText> and the islands
     // reading the context are client-side.
     <AudienceProvider>
+    <ServiceTabsProvider tabs={hasSamples}>
     <div className="min-h-screen bg-background text-foreground relative overflow-x-clip">
       {/* eslint-disable-next-line react/no-danger */}
       <script
@@ -721,16 +734,25 @@ export default async function ServicePage({
             phone before the FAQ was the original decision and it survives. */}
         <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-x-10 lg:gap-y-0">
 
-          <div className="order-1 mb-12 min-w-0 max-w-2xl sm:mb-14 lg:col-start-1 lg:row-start-1">
+          <div className={`order-1 min-w-0 max-w-2xl lg:col-start-1 lg:row-start-1 ${hasSamples ? 'mb-9 sm:mb-10' : audience || eventBlock ? 'mb-5' : 'mb-12 sm:mb-14'}`}>
             <p className="text-sm text-foreground/70 leading-relaxed">
               <AudienceText base={description} alt={audience?.description} />
             </p>
+            {/* About, the page as it always was, and Samples (2027-01-02). */}
+            {hasSamples && (
+              <div className="mt-6">
+                <TabSwitch labels={{ group: s.tabs, about: s.tabAbout, samples: s.tabSamples }} />
+              </div>
+            )}
+          </div>
 
+          {(audience || eventBlock) && (
+          <OnTab tab="about" className="order-2 mb-12 min-w-0 max-w-2xl sm:mb-14 lg:col-start-1 lg:row-start-2">
             {/* Directly under the description, before the offers: it changes how
                 everything below reads, so it has to be answered before that,
                 and it is the first question a WIUT student would want asked. */}
             {audience && (
-              <div className="mt-5">
+              <div>
                 <AudienceToggle
                   prompt={audience.prompt}
                   accent={service.accentColor}
@@ -754,15 +776,16 @@ export default async function ServicePage({
                   <div className="pt-4">{eventBlock}</div>
                 </AudienceOnly>
               ) : (
-                <div className="mt-5">{eventBlock}</div>
+                <div>{eventBlock}</div>
               ))}
-          </div>
+          </OnTab>
+          )}
 
           {/* 40px between sections read as one continuous wall of text on a
               phone. At 64 the headings do the work headings are for — you can
               see where one idea stops and the next starts while scrolling past
               at speed. */}
-          <div className="space-y-16 sm:space-y-20 min-w-0 order-3 lg:col-start-1 lg:row-start-2">
+          <OnTab tab="about" panel={hasSamples} className="space-y-16 sm:space-y-20 min-w-0 order-4 lg:col-start-1 lg:row-start-3">
 
             {/* THE ORDER OF THIS COLUMN IS THE ARGUMENT.
 
@@ -898,16 +921,25 @@ export default async function ServicePage({
                 ))}
               </ul>
             </section>
-          </div>
+          </OnTab>
 
-          {/* Spans both rows of the left column, and `self-stretch` overrides
+          {/* Photos from real sessions, mixed from the albums ticked for this
+              service in the Studio. Edge to edge on a phone, as in an album;
+              beside the packages on a computer. */}
+          {hasSamples && (
+            <OnTab tab="samples" panel className="order-4 -mx-4 min-w-0 sm:mx-0 lg:col-start-1 lg:row-start-2 lg:row-span-2">
+              <Samples photos={samples} title={title} more={{ label: s.samplesMore, href: `/${loc}/about#portfolio` }} />
+            </OnTab>
+          )}
+
+          {/* Spans every row of the left column, and `self-stretch` overrides
               the container's items-start for this one item. Without it the
               grid item shrinks to its content — and a sticky element can only
               travel inside its containing block, so the sidebar would pin for
               its own height and then scroll away with the rest of the page.
               items-start still applies to the other two, which is what keeps
               the intro from stretching down the whole column. */}
-          <div className="min-w-0 order-2 mb-16 sm:mb-20 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:mb-0 lg:self-stretch">
+          <OnTab tab="about" phoneOnly className="min-w-0 order-3 mb-16 sm:mb-20 lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:mb-0 lg:self-stretch">
             <div className="lg:sticky lg:top-6 space-y-4">
               {/* The notice lives HERE, not inline under the description. It
                   explains why the prices look the way they do, so it belongs
@@ -957,7 +989,7 @@ export default async function ServicePage({
                 {s.questions}
               </p>
             </div>
-          </div>
+          </OnTab>
         </div>
 
       </main>
@@ -970,6 +1002,7 @@ export default async function ServicePage({
         />
       )}
     </div>
+    </ServiceTabsProvider>
     </AudienceProvider>
   );
 }

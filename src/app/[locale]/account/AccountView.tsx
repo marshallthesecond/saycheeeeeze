@@ -383,8 +383,7 @@ function Leaving() {
         window.location.assign(`/${locale}`);
         return;
       }
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(data.error === "studio" ? "account.deleteStudio" : "account.saveFailed");
+      setError("account.saveFailed");
     } catch {
       setError("account.saveFailed");
     }

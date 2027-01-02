@@ -44,7 +44,8 @@ import { useT } from "@/src/lib/i18n/LanguageProvider";
 import { BEST_PICKS_PLACE } from "@/src/lib/placements";
 import type { AlbumTarget, StudioPhoto } from "@/src/lib/studio/gallery";
 import type { GallerySet } from "@/src/lib/gallery-sets";
-import { copyText, shareLink } from "./photo-info";
+import { useShareSheet } from "@/src/components/common/ShareSheet";
+import { copyText, shareTargetOf } from "./photo-info";
 import type { PhotoOps } from "./photo-ops";
 
 export interface PlaceOption {
@@ -66,6 +67,8 @@ interface Props {
   detailsReady: boolean;
   /** Its address on the site; null while it is hidden. */
   link: string | null;
+  /** The gallery's name, on the share pop-up. */
+  galleryTitle: string;
   /** Its details as lines of text, for Copy details. */
   details: string;
   /** Where it can be moved or published. */
@@ -109,6 +112,7 @@ export default function PhotoActions({
   isClient,
   detailsReady,
   link,
+  galleryTitle,
   details,
   albums,
   categories,
@@ -130,6 +134,7 @@ export default function PhotoActions({
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const canPlace = !isClient;
+  const share = useShareSheet();
 
   const close = useCallback((giveFocusBack: boolean) => {
     setOpen(false);
@@ -448,18 +453,14 @@ export default function PhotoActions({
         <MenuItem
           icon={<Share2 aria-hidden className={ICON} />}
           label={t("gallery.photos.actions.share")}
-          working={busy === "share"}
-          disabled={!link || (busy !== null && busy !== "share")}
-          blocked={busy !== null}
+          disabled={!link || busy !== null}
           hint={link ? undefined : t("gallery.photos.actions.noLink")}
-          onClick={() =>
-            run("share", async () => {
-              if (!link) return;
-              const r = await shareLink(link, photo.name);
-              if (r === "copied") say(true, t("gallery.photos.actions.linkCopied"));
-              else if (r === "failed") fail("failed");
-            })
-          }
+          onClick={() => {
+            if (!link) return;
+            // Focus back on the "..." first: the pop-up returns it there.
+            close(true);
+            share.open(shareTargetOf(photo, link, galleryTitle, isClient ? t("share.needsCode") : undefined));
+          }}
         />
         <MenuItem
           icon={<Link2 aria-hidden className={ICON} />}
@@ -681,6 +682,7 @@ export default function PhotoActions({
           ),
           document.body,
         )}
+      {share.sheet}
     </>
   );
 }
